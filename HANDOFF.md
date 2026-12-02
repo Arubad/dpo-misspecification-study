@@ -8,7 +8,7 @@ Owner: Arush Badhe. The owner decides anything marked **[OWNER]**. Everything el
 
 ## 0. Progress log
 
-**2026-12-02 (Opus): step 0 done, uncommitted, pending owner review.**
+**2026-12-02 (Opus): step 0 done, committed in 68e71bf.**
 - **Fixed:** B1, B2, B4 (confirmed: Qwen ships `repetition_penalty=1.1, top_k=20, temperature=0.7, top_p=0.8`), S1–S4, S6–S11, and B3 (AuxDPO is now the paper's per-batch null-space penalty; see `src/train/auxdpo.py` for the ambiguous points and the reading chosen). Also fixed a bug not in the list: `epsilon_for_cell` ignored flip noise, so the control's ε always printed 0.
 - **New:** `positive_control.yaml` (the shared baseline; the minimum version is now 31 runs instead of 45), explicit `cells:` lists, `cache-report`, `prepare-eval`, `log-sync`, `--shard i/n`, the BT twin behind `bt_twin: true`, the coefficient regression (`implied_gamma`, `implied_tilt_f`), `rank_acc_majority`, and per-prompt arrays for paired CIs. Notebooks were regenerated (00–08).
 - **Tests:** 21 CPU tests (`.venv/bin/python -m pytest tests`), including synthetic `analyze` trees for every verdict branch.

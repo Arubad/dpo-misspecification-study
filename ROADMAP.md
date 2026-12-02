@@ -22,7 +22,7 @@ Ten weeks, one project at a time, minimum-viable version first. Tick boxes as yo
 - [x] `src/train`: own DPO trainer on LoRA (dpo / rdpo / auxdpo / restricted capacity), fp32, checkpoints, config hash + commit tagging — written, not yet run on GPU
 - [x] `src/eval`: win-rate vs r*, length, KL, margin IQR, calibration, likelihood displacement; paired bootstrap — written, not yet run on GPU
 - [x] `src/analysis`: numerical ε (unit-tested), pre-registered tests, figures — written
-- [x] Review fixes from `HANDOFF.md` (B1–B4, S1–S4, S6–S11) and 2026-12-02 amendments — done 2026-12-02, uncommitted pending owner review
+- [x] Review fixes from `HANDOFF.md` (B1–B4, S1–S4, S6–S11) and 2026-12-02 amendments — done 2026-12-02, commit 68e71bf
 - [x] Smoke test passes locally (Apple M4, mps) — every cell type, AuxDPO, the hypothesis tests
 - [x] Tabular testbed (`src/tabular/`, `paper/notes/tabular_testbed.md`)
 - [ ] `notebooks/00_smoke_test` passes on a Kaggle CPU session (unit tests + every code path, 16 prompts)
