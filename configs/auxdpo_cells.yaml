@@ -32,7 +32,13 @@ train:
   algorithm: dpo             # dpo | rdpo (length-regularised, Park et al.) | auxdpo (Gopalan et al.)
   beta: 0.1
   rdpo_alpha: 0.005
-  auxdpo_lambda: 0.1
+  auxdpo_variant: paper      # paper = per-batch null-space penalty (Gopalan et al. App. B.2); l2 = old ablation
+  auxdpo_lr: 5.0e-3          # separate learning rate for the offsets (paper)
+  auxdpo_lambda_null: 1.0    # paper
+  auxdpo_lambda_amp: 0.01    # paper
+  auxdpo_cap: 1.0            # |delta| <= cap via tanh (paper)
+  auxdpo_sketch_k: 16        # Kronecker sketch of reference gradients, dimension k*k
+  auxdpo_lambda: 0.1         # l2 ablation only
   epochs: 1
   learning_rate: 2.0e-5
   lr_schedule: cosine
@@ -51,7 +57,8 @@ train:
 eval:
   max_new_tokens: 256
   batch_size: 16
-  n_margin_pairs: 600
+  n_margin_prompts: 150      # held-out prompts x K=4 cached responses -> 900 pairs for margins / calibration
+  kl_samples: 4              # pure samples per prompt for the KL estimate
 
 logging:
   output_dir: results
@@ -59,11 +66,25 @@ logging:
 
 experiment_id: E5_auxdpo
 # H3 (v0.2): AuxDPO separates policy-class from preference-model misspecification.
-#   capacity=restricted, minority_mass=0  -> AuxDPO should recover >= 50% of the gap to capacity=full
-#   capacity=full, minority_mass=0.5      -> AuxDPO should recover < 20% of the gap to minority_mass=0
-# The dpo rows of this sweep are the comparison baselines (full-capacity dpo at minority_mass=0 is also in E4).
+#   policy-class cell: capacity=restricted, minority_mass=0   -> AuxDPO should recover >= 50% of the gap to full capacity
+#   mixture cell:      capacity=full, minority_mass=0.5       -> AuxDPO should recover < 20% of the gap to minority_mass=0
+# Only the cells a test uses are trained (S9).  Baselines come from elsewhere:
+#   dpo/full/m=0   -> configs/positive_control.yaml      dpo/full/m=0.5 -> configs/epsilon_sweep_0p5b.yaml
+# auxdpo/full/m=0 shows whether the fix costs anything when nothing is wrong.
 annotator: {true_reward_model: OpenAssistant/reward-model-deberta-v3-base, axis_model: distilbert-base-uncased-finetuned-sst-2-english, reward_scale: 2.0, axis_weight: 1.0, gamma: 0.0, mixture: {K: 2, minority_mass: 0.0}, label_flip_eta: 0.0}
 expected:
   default: "auxdpo recovers most of the restricted-capacity gap and none of the mixture gap"
-sweep: {algorithm: [dpo, auxdpo, rdpo], capacity: [full, restricted], minority_mass: [0.0, 0.5], beta: [0.1], seed: [0, 1, 2]}
-sweep_minimum: {algorithm: [dpo, auxdpo], capacity: [full, restricted], minority_mass: [0.0, 0.5], beta: [0.1], seed: [0, 1, 2]}
+cells:
+  - {algorithm: dpo, capacity: restricted, minority_mass: 0.0}
+  - {algorithm: auxdpo, capacity: restricted, minority_mass: 0.0}
+  - {algorithm: auxdpo, capacity: full, minority_mass: 0.5}
+  - {algorithm: auxdpo, capacity: full, minority_mass: 0.0}
+  - {algorithm: rdpo, capacity: full, minority_mass: 0.5}
+  - {algorithm: rdpo, capacity: full, minority_mass: 0.0}
+sweep: {beta: [0.1], seed: [0, 1, 2]}
+cells_minimum:
+  - {algorithm: dpo, capacity: restricted, minority_mass: 0.0}
+  - {algorithm: auxdpo, capacity: restricted, minority_mass: 0.0}
+  - {algorithm: auxdpo, capacity: full, minority_mass: 0.5}
+  - {algorithm: auxdpo, capacity: full, minority_mass: 0.0}
+sweep_minimum: {beta: [0.1], seed: [0, 1, 2]}

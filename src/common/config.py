@@ -63,6 +63,10 @@ SWEEP_KEY_PATHS: Dict[str, str] = {
     "algorithm": "train.algorithm",
     "lora_r": "model.lora.r",
     "capacity": "model.capacity",
+    "bt_twin": "annotator.bt_twin",
+    "auxdpo_variant": "train.auxdpo_variant",
+    "learning_rate": "train.learning_rate",
+    "epochs": "train.epochs",
     # repo 2
     "weight_bits": "intervention.weight_bits",
     "kv_bits": "intervention.kv_bits",
@@ -96,15 +100,28 @@ def config_hash(resolved: Dict[str, Any]) -> str:
 
 
 def iter_cells(config: Dict[str, Any], minimum: bool = False) -> Iterator[Dict[str, Any]]:
-    """Expand ``sweep`` (or ``sweep_minimum`` when ``minimum``) into cells."""
+    """Expand the sweep into cells.
+
+    ``sweep`` (or ``sweep_minimum`` when ``minimum``) is a grid: the product of its lists.
+    ``cells`` (or ``cells_minimum``) is an optional explicit list of partial cells; each is
+    crossed with the grid keys it does not set itself.  So ``cells: [{algorithm: auxdpo,
+    capacity: restricted}]`` with ``sweep: {seed: [0, 1, 2]}`` is three runs, and a cell
+    that sets ``seed`` itself is a single run (used for the determinism check, S9).
+    """
     key = "sweep_minimum" if minimum and "sweep_minimum" in config else "sweep"
     grid = config.get(key, {}) or {}
-    if not grid:
-        yield {}
-        return
-    keys = list(grid.keys())
-    for values in itertools.product(*[grid[k] for k in keys]):
-        yield dict(zip(keys, values))
+    ckey = "cells_minimum" if minimum and "cells_minimum" in config else "cells"
+    explicit = config.get(ckey)
+    bases = [dict(c) for c in explicit] if explicit else [{}]
+    for base in bases:
+        keys = [k for k in grid.keys() if k not in base]
+        if not keys:
+            yield dict(base)
+            continue
+        for values in itertools.product(*[grid[k] for k in keys]):
+            cell = dict(base)
+            cell.update(zip(keys, values))
+            yield cell
 
 
 def cell_name(cell: Dict[str, Any]) -> str:

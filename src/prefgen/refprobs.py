@@ -11,9 +11,10 @@ from ..train.dataset import collate, encode_prompt_response, sequence_logprobs
 
 
 @torch.no_grad()
-def reference_logprobs(model, tokenizer, prompts: List[str], responses: List[str], max_prompt_len: int, max_len: int, batch_size: int = 8, system: str | None = None) -> np.ndarray:
+def reference_logprobs(model, tokenizer, prompts: List[str], responses: List[str], max_prompt_len: int, max_len: int, batch_size: int = 8, system: str | None = None, finished: List[bool] | None = None) -> np.ndarray:
     device = next(model.parameters()).device
-    enc = [encode_prompt_response(tokenizer, p, r, max_prompt_len, max_len, system) for p, r in zip(prompts, responses)]
+    finished = finished if finished is not None else [True] * len(prompts)
+    enc = [encode_prompt_response(tokenizer, p, r, max_prompt_len, max_len, system, f) for p, r, f in zip(prompts, responses, finished)]
     # sort by length for efficient batching, then unsort
     order = np.argsort([len(e.input_ids) for e in enc])
     out = np.zeros(len(enc), dtype=np.float64)

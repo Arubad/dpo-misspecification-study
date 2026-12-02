@@ -32,7 +32,13 @@ train:
   algorithm: dpo             # dpo | rdpo (length-regularised, Park et al.) | auxdpo (Gopalan et al.)
   beta: 0.1
   rdpo_alpha: 0.005
-  auxdpo_lambda: 0.1
+  auxdpo_variant: paper      # paper = per-batch null-space penalty (Gopalan et al. App. B.2); l2 = old ablation
+  auxdpo_lr: 5.0e-3          # separate learning rate for the offsets (paper)
+  auxdpo_lambda_null: 1.0    # paper
+  auxdpo_lambda_amp: 0.01    # paper
+  auxdpo_cap: 1.0            # |delta| <= cap via tanh (paper)
+  auxdpo_sketch_k: 16        # Kronecker sketch of reference gradients, dimension k*k
+  auxdpo_lambda: 0.1         # l2 ablation only
   epochs: 1
   learning_rate: 2.0e-5
   lr_schedule: cosine
@@ -51,15 +57,19 @@ train:
 eval:
   max_new_tokens: 256
   batch_size: 16
-  n_margin_pairs: 600
+  n_margin_prompts: 150      # held-out prompts x K=4 cached responses -> 900 pairs for margins / calibration
+  kl_samples: 4              # pure samples per prompt for the KL estimate
 
 logging:
   output_dir: results
   save_adapter_only: true
 
 experiment_id: E3_gamma_sweep
-# H1: length is absorbed into the implicit reward.
+# H1: length is absorbed into the implicit reward.  gamma = 0 at beta = 0.1 comes from the shared baseline
+# (configs/positive_control.yaml); one seed of it is re-run here as a determinism check (S9).
+# NOTE (HANDOFF.md B6): these gamma levels probably saturate; recalibrate from the cache report before running.
 expected:
   default: "mean length increases monotonically in gamma; at gamma=0.3 length > 1.25x gamma=0 and KL > 2x; win-rate vs r* within CI of gamma=0 at small gamma, falling at gamma=0.3"
 sweep: {gamma: [0.0, 0.05, 0.1, 0.2, 0.3], beta: [0.05, 0.1, 0.5], seed: [0, 1, 2]}
-sweep_minimum: {gamma: [0.0, 0.1, 0.3], beta: [0.1], seed: [0, 1, 2]}
+cells_minimum: [{gamma: 0.1}, {gamma: 0.3}, {gamma: 0.0, seed: 0}]
+sweep_minimum: {beta: [0.1], seed: [0, 1, 2]}

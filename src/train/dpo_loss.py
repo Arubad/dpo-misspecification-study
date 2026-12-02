@@ -4,14 +4,13 @@ Notation: h = log pi(y_w|x)/pi_ref(y_w|x) - log pi(y_l|x)/pi_ref(y_l|x).
 
 dpo     : -log sigmoid(beta * h)                                 (Rafailov et al. 2023)
 rdpo    : -log sigmoid(beta * h - alpha * (|y_w| - |y_l|))       (Park et al. 2024, length regulariser)
-auxdpo  : -log sigmoid(beta * h + delta_w - delta_l) + lam * ||delta||^2
-          where delta is one free scalar per response in the training set
-          (Gopalan, Chowdhury, Banerjee, ICLR 2026).  delta lets the implicit
-          reward represent targets the policy class cannot; the penalty keeps it
-          from doing all the work.  Our implementation also centres delta within
-          each prompt, which removes the prompt-level offset c(x) that DPO is
-          invariant to.  Check against the paper's definition before relying on
-          it (open item in REVIEW.md).
+auxdpo  : -log sigmoid(beta * h + delta_w - delta_l) + penalty(delta)
+          where delta is one free scalar per cached response (Gopalan, Ray
+          Chowdhury, Banerjee, ICLR 2026).  delta lets the implicit reward
+          represent targets the policy class cannot.  ``aux_penalty`` is the
+          paper's per-batch null-space penalty minus amplitude reward, computed
+          in train/auxdpo.py.  The ablation ``auxdpo_variant: l2`` instead passes
+          ``delta_all``/``lam`` for a plain lam * mean(delta^2) penalty.
 soft    : cross-entropy against a *probability* label p (used by the online
           two-timescale variant, where the label is the learned reward model's
           sigmoid(r_hat_w - r_hat_l)).
@@ -36,8 +35,8 @@ def loss_rdpo(z: torch.Tensor, len_w: torch.Tensor, len_l: torch.Tensor, alpha: 
     return -F.logsigmoid(z - alpha * (len_w - len_l)).mean()
 
 
-def loss_auxdpo(z: torch.Tensor, delta_w: torch.Tensor, delta_l: torch.Tensor, delta_all_for_penalty: torch.Tensor, lam: float) -> torch.Tensor:
-    return -F.logsigmoid(z + delta_w - delta_l).mean() + lam * (delta_all_for_penalty**2).mean()
+def loss_auxdpo(z: torch.Tensor, delta_w: torch.Tensor, delta_l: torch.Tensor, penalty: torch.Tensor) -> torch.Tensor:
+    return -F.logsigmoid(z + delta_w - delta_l).mean() + penalty
 
 
 def loss_soft(z: torch.Tensor, p_label: torch.Tensor) -> torch.Tensor:
@@ -59,6 +58,7 @@ def compute_loss(
     delta_l: Optional[torch.Tensor] = None,
     delta_all: Optional[torch.Tensor] = None,
     lam: float = 0.0,
+    aux_penalty: Optional[torch.Tensor] = None,
     p_label: Optional[torch.Tensor] = None,
 ) -> Dict[str, torch.Tensor]:
     z = dpo_logits(logp_w, logp_l, ref_w, ref_l, beta)
@@ -67,7 +67,9 @@ def compute_loss(
     elif algorithm in ("rdpo", "dpo_lennorm"):
         loss = loss_rdpo(z, len_w, len_l, alpha)
     elif algorithm == "auxdpo":
-        loss = loss_auxdpo(z, delta_w, delta_l, delta_all, lam)
+        if aux_penalty is None:
+            aux_penalty = lam * (delta_all**2).mean()
+        loss = loss_auxdpo(z, delta_w, delta_l, aux_penalty)
     elif algorithm == "soft":
         loss = loss_soft(z, p_label)
     else:

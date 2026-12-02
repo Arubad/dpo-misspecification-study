@@ -1,7 +1,7 @@
 """E1 + E2: build the response cache once.
 
 Output: ``results/cache/responses.parquet`` with one row per (prompt, sample):
-    prompt_idx, split, sample_idx, prompt_text, response, n_tokens,
+    prompt_idx, split, sample_idx, prompt_text, response, n_tokens, finished,
     rstar_raw, rstar_z, f_raw, f_z, ref_logp
 and ``results/cache/prompts.json`` with the train / eval prompt lists.
 
@@ -49,7 +49,8 @@ def build_cache(cfg: Dict, force: bool = False) -> str:
     with open(paths["prompts"], "w") as f:
         json.dump(prompts, f)
 
-    # 2. K samples per prompt from the reference model (train split) + 1 greedy reference answer on eval prompts
+    # 2. K samples per prompt from the reference model, on both splits (the eval split's samples are the
+    #    held-out labelled pairs used for margins and calibration; greedy eval answers are made in eval/)
     tok, model = load_causal_lm(cfg["model"]["name"], dtype, device)
     s = d["sampling"]
     rows = []
@@ -68,7 +69,7 @@ def build_cache(cfg: Dict, force: bool = False) -> str:
     t = cfg["train"]
     df["ref_logp"] = reference_logprobs(
         model, tok, df["prompt_text"].tolist(), df["response"].tolist(), int(t["max_prompt_length"]), int(t["max_length"]),
-        batch_size=int(s.get("logprob_batch_size", 8)), system=d.get("system_prompt"),
+        batch_size=int(s.get("logprob_batch_size", 8)), system=d.get("system_prompt"), finished=df["finished"].tolist(),
     )
     del model
     import torch
@@ -84,7 +85,12 @@ def build_cache(cfg: Dict, force: bool = False) -> str:
     mu_f, sd_f = df.loc[train_mask, "f_raw"].mean(), df.loc[train_mask, "f_raw"].std() or 1.0
     df["rstar_z"] = (df["rstar_raw"] - mu_r) / sd_r
     df["f_z"] = (df["f_raw"] - mu_f) / sd_f
+    from .sample import decoding_config
+
     df.to_parquet(paths["responses"], index=False)
+    with open(paths["responses"].replace(".parquet", "_meta.json"), "w") as f:
+        json.dump({"decoding": decoding_config(False, float(s["temperature"]), float(s["top_p"]), int(s["max_new_tokens"]), int(s["n_samples_per_prompt"])),
+                   "frac_finished": float(df["finished"].mean()), "zscore": {"mu_r": float(mu_r), "sd_r": float(sd_r), "mu_f": float(mu_f), "sd_f": float(sd_f)}}, f, indent=2)
     print(f"wrote {len(df)} responses to {paths['responses']}")
     print("r* vs f correlation on train (should be small):", float(np.corrcoef(df.loc[train_mask, "rstar_z"], df.loc[train_mask, "f_z"])[0, 1]))
     return paths["responses"]

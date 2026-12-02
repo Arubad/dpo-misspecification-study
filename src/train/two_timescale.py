@@ -142,6 +142,7 @@ def train_two_timescale(cfg: Dict) -> Dict:
         model.train()
         resp = [s["response"] or "(empty)" for s in samples]
         lens = [s["n_tokens"] for s in samples]
+        fins = [s.get("finished", True) for s in samples]
         prompt_of = [ps[s["prompt_idx"]] for s in samples]
 
         # 2. exact annotator probabilities and sampled labels
@@ -171,8 +172,8 @@ def train_two_timescale(cfg: Dict) -> Dict:
         with torch.no_grad():
             rh = rhat(E).squeeze(-1)
             p_label = torch.sigmoid(rh[pw_idx] - rh[pl_idx])
-        enc_w = [encode_prompt_response(tok, prompt_of[i], resp[i], mp, ml) for i in pw_idx]
-        enc_l = [encode_prompt_response(tok, prompt_of[i], resp[i], mp, ml) for i in pl_idx]
+        enc_w = [encode_prompt_response(tok, prompt_of[i], resp[i], mp, ml, None, fins[i]) for i in pw_idx]
+        enc_l = [encode_prompt_response(tok, prompt_of[i], resp[i], mp, ml, None, fins[i]) for i in pl_idx]
         tok.padding_side = "right"
         bw = collate(enc_w, tok.pad_token_id, device)
         bl = collate(enc_l, tok.pad_token_id, device)

@@ -7,7 +7,12 @@
   python -m src.run sweep    --config configs/gamma_sweep_0p5b.yaml [--minimum] [--skip-existing]   # train + eval every cell
   python -m src.run online   --config configs/online_two_timescale.yaml --cell seed=0
   python -m src.run analyze  [--results results]
+  python -m src.run cache-report --config configs/cache_0p5b.yaml            # dial calibration report (HANDOFF.md step 3)
+  python -m src.run log-sync [--results results]                              # rebuild EXPERIMENT_LOG.md entries from downloaded results
+  python -m src.run tabular  [--out results/tabular]                          # CPU tabular testbed (HANDOFF.md §7)
   python -m src.run smoke                                                      # tiny CPU/GPU end-to-end check
+
+  sweep also takes --shard i/n (run every n-th cell starting at i) to use both T4s of a Kaggle session.
 """
 from __future__ import annotations
 
@@ -47,6 +52,7 @@ def cmd_epsilon(args):
     cfg = load_yaml(args.config)
     responses = load_cache(cfg)
     masses = cfg.get("sweep", {}).get("minority_mass", [cfg["annotator"]["mixture"].get("minority_mass", 0.0)])
+    masses = sorted(set([0.0] + [float(m) for m in masses]))  # m = 0 is the shared baseline; always report it
     out = {}
     for m in masses:
         a = resolve(cfg, {"minority_mass": m})["annotator"]
@@ -95,7 +101,12 @@ def cmd_eval(args):
 
 def cmd_sweep(args):
     base = load_yaml(args.config)
-    for cell in iter_cells(base, minimum=args.minimum):
+    cells = list(iter_cells(base, minimum=args.minimum))
+    if args.shard:
+        i, n = (int(x) for x in args.shard.split("/"))
+        cells = cells[i::n]
+    print(f"{len(cells)} cells")
+    for cell in cells:
         cfg = resolve(base, cell)
         cfg["logging"]["output_dir"] = results_root(cfg["logging"].get("output_dir", "results"))
         print(f"\n===== cell {cell_name(cell)}  hash {config_hash(cfg)} =====")
@@ -121,6 +132,34 @@ def cmd_analyze(args):
     analyze(args.results or results_root())
 
 
+def cmd_cache_report(args):
+    from .analysis.cache_report import cache_report
+
+    cache_report(load_yaml(args.config), max_prompts=int(args.max_prompts))
+
+
+def cmd_prepare_eval(args):
+    """Generate and score the reference model's greedy eval answers once (before parallel sweep shards start)."""
+    from .common.kaggle_env import resolve_dtype, torch_device
+    from .eval.evaluate import reference_answers
+
+    cfg = load_yaml(args.config)
+    df = reference_answers(cfg, torch_device(), resolve_dtype(cfg["model"].get("dtype", "auto")))
+    print(f"reference answers: {len(df)} prompts, mean length {df['n_tokens'].mean():.1f}, truncated {1 - df['finished'].mean():.3f}")
+
+
+def cmd_log_sync(args):
+    from .common.explog import sync_log_from_results
+
+    print("added", sync_log_from_results(args.results or results_root()), "entries to EXPERIMENT_LOG.md")
+
+
+def cmd_tabular(args):
+    from .tabular.experiments import run_all
+
+    run_all(args.out)
+
+
 def cmd_smoke(args):
     """End-to-end on a tiny model and 24 prompts; proves the plumbing before spending GPU hours."""
     from .smoke import run_smoke
@@ -137,7 +176,11 @@ def main(argv=None):
     s = sub.add_parser("epsilon"); s.add_argument("--config", required=True); s.add_argument("--max-prompts", default=2000); s.set_defaults(fn=cmd_epsilon)
     for name, fn in (("train", cmd_train), ("eval", cmd_eval), ("online", cmd_online)):
         s = sub.add_parser(name); s.add_argument("--config", required=True); s.add_argument("--cell", default=""); s.set_defaults(fn=fn)
-    s = sub.add_parser("sweep"); s.add_argument("--config", required=True); s.add_argument("--minimum", action="store_true"); s.add_argument("--skip-existing", action="store_true"); s.set_defaults(fn=cmd_sweep)
+    s = sub.add_parser("sweep"); s.add_argument("--config", required=True); s.add_argument("--minimum", action="store_true"); s.add_argument("--skip-existing", action="store_true"); s.add_argument("--shard", default=""); s.set_defaults(fn=cmd_sweep)
+    s = sub.add_parser("cache-report"); s.add_argument("--config", required=True); s.add_argument("--max-prompts", default=2000); s.set_defaults(fn=cmd_cache_report)
+    s = sub.add_parser("prepare-eval"); s.add_argument("--config", required=True); s.set_defaults(fn=cmd_prepare_eval)
+    s = sub.add_parser("log-sync"); s.add_argument("--results", default=None); s.set_defaults(fn=cmd_log_sync)
+    s = sub.add_parser("tabular"); s.add_argument("--out", default=os.path.join("results", "tabular")); s.set_defaults(fn=cmd_tabular)
     s = sub.add_parser("analyze"); s.add_argument("--results", default=None); s.set_defaults(fn=cmd_analyze)
     s = sub.add_parser("smoke"); s.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct"); s.set_defaults(fn=cmd_smoke)
     args = p.parse_args(argv)

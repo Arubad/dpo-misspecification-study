@@ -53,25 +53,89 @@ def hf_cache_dir() -> Optional[str]:
 
 
 def import_previous_results(prev_dir: Optional[str] = None) -> Optional[str]:
-    """Copy caches from an attached Kaggle dataset (``/kaggle/input/<name>/results``) into results_root."""
+    """Copy results from attached Kaggle inputs (``/kaggle/input/<name>/results``) into results_root.
+
+    ``PREV_RESULTS`` may list several directories separated by commas (the
+    analysis notebook attaches every experiment's output).  Run directories are
+    named by config hash, so merging outputs of different notebooks is safe.
+    """
     prev = prev_dir or os.environ.get("PREV_RESULTS")
-    if not prev or not os.path.isdir(prev):
+    if not prev:
         return None
     dst = results_root()
-    os.makedirs(dst, exist_ok=True)
-    for name in os.listdir(prev):
-        s, d = os.path.join(prev, name), os.path.join(dst, name)
-        if os.path.isdir(s):
-            shutil.copytree(s, d, dirs_exist_ok=True)
-        else:
-            shutil.copy2(s, d)
-    return dst
+    # Import once per session: every `src.run` call reaches here, and two sweep shards
+    # copying into the same folder at once could hand the other a half-written file.
+    marker = os.path.join(dst, ".imported_from")
+    if os.path.exists(marker):
+        with open(marker) as f:
+            if f.read() == prev:
+                return dst
+    found = False
+    for src in (p.strip() for p in prev.split(",")):
+        if not src or not os.path.isdir(src) or os.path.abspath(src) == os.path.abspath(dst):
+            continue
+        found = True
+        os.makedirs(dst, exist_ok=True)
+        for name in os.listdir(src):
+            s, d = os.path.join(src, name), os.path.join(dst, name)
+            if os.path.isdir(s):
+                shutil.copytree(s, d, dirs_exist_ok=True)
+            else:
+                shutil.copy2(s, d)
+    if found:
+        with open(marker, "w") as f:
+            f.write(prev)
+    return dst if found else None
+
+
+def find_input_results(root: str = "/kaggle/input", max_depth: int = 4) -> list:
+    """Every ``results`` directory under the attached Kaggle inputs (how deep Kaggle mounts them varies)."""
+    out = []
+    if not os.path.isdir(root):
+        return out
+    base = root.rstrip(os.sep).count(os.sep)
+    for d, subdirs, _ in os.walk(root):
+        if d.count(os.sep) - base >= max_depth:
+            subdirs[:] = []
+            continue
+        if os.path.basename(d) == "results":
+            out.append(d)
+            subdirs[:] = []
+    return sorted(out)
+
+
+def require_accelerator(kind: str) -> None:
+    """Stop a notebook that is attached to the wrong kind of Kaggle machine.
+
+    Kaggle counts GPU quota for every hour a GPU session is open, whether or not
+    anything uses the GPU.  CPU notebooks therefore refuse to run on a GPU
+    machine, and GPU notebooks refuse to run without one (they would take days).
+    """
+    import torch
+
+    has_gpu = torch.cuda.is_available()
+    if kind == "cpu" and has_gpu:
+        raise SystemExit(
+            "This notebook needs no GPU, but a GPU is attached and is using your weekly quota. "
+            "Settings -> Accelerator -> None, then run again."
+        )
+    if kind == "gpu" and not has_gpu:
+        raise SystemExit("This notebook needs a GPU. Settings -> Accelerator -> GPU T4 x2, then run again.")
+    print("accelerator:", torch.cuda.get_device_name(0) if has_gpu else f"CPU only ({os.cpu_count()} cores)", "- OK for this notebook")
 
 
 def torch_device():
+    """cuda, else Apple mps (local smoke runs), else cpu.  ``DPO_DEVICE=cpu`` forces a device."""
     import torch
 
-    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    forced = os.environ.get("DPO_DEVICE")
+    if forced:
+        return torch.device(forced)
+    if torch.cuda.is_available():
+        return torch.device("cuda")
+    if getattr(torch.backends, "mps", None) is not None and torch.backends.mps.is_available():
+        return torch.device("mps")
+    return torch.device("cpu")
 
 
 def preferred_dtype():

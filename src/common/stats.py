@@ -106,3 +106,32 @@ def iqr(x: Sequence[float]) -> float:
 
 def ci_overlaps(a: Dict[str, float], b: Dict[str, float]) -> bool:
     return not (a["hi"] < b["lo"] or b["hi"] < a["lo"])
+
+
+def cluster_paired_bootstrap(stat: Callable[..., float], mats: Sequence[np.ndarray], n_boot: int = 2000, alpha: float = 0.05, seed: int = 0, resample_seeds: bool = True) -> Dict[str, float]:
+    """Paired bootstrap over prompts, clustered over seeds, for a statistic of several conditions.
+
+    ``mats`` holds one array per condition, shape (n_seeds_c, n_prompts); all share the
+    prompt axis (the same held-out prompts), so prompts are resampled *jointly* across
+    conditions, which is what makes the comparison paired.  When ``resample_seeds`` the
+    seed rows of each condition are also resampled (independently, since a condition's
+    seeds are its own replicate runs), which carries seed-to-seed variance into the
+    interval.  ``stat(*means)`` receives each condition's grand mean.
+    """
+    mats = [np.atleast_2d(np.asarray(m, dtype=float)) for m in mats]
+    n_p = mats[0].shape[1]
+    assert all(m.shape[1] == n_p for m in mats), "conditions must share the prompt axis"
+    rng = np.random.default_rng(seed)
+    point = float(stat(*[m.mean() for m in mats]))
+    boots = np.empty(n_boot)
+    for b in range(n_boot):
+        pi = rng.integers(0, n_p, size=n_p)
+        means = []
+        for m in mats:
+            rows = rng.integers(0, m.shape[0], size=m.shape[0]) if resample_seeds else np.arange(m.shape[0])
+            means.append(m[np.ix_(rows, pi)].mean())
+        boots[b] = stat(*means)
+    boots = boots[np.isfinite(boots)]
+    if len(boots) == 0:
+        return {"mean": point, "lo": float("nan"), "hi": float("nan"), "n_boot": 0}
+    return {"mean": point, "lo": float(np.quantile(boots, alpha / 2)), "hi": float(np.quantile(boots, 1 - alpha / 2)), "n_boot": int(len(boots))}

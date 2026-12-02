@@ -1,0 +1,182 @@
+"""CPU tests for the analysis pipeline on synthetic metrics.json trees (HANDOFF.md B1, B2, S4-S10).
+
+The smoke test cannot reach these paths (its experiment id is SMOKE), which is how
+two crashes in ``analyze`` survived until review.  Each scenario writes a results
+tree shaped exactly like ``evaluate_cell`` + ``finish_entry`` output and checks
+the verdict.  Run:  python -m pytest tests  (or python tests/test_analysis_pipeline.py)
+"""
+import json
+import os
+import sys
+import tempfile
+import zlib
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import numpy as np
+
+from src.analysis.epsilon import epsilon_from_groups
+from src.analysis.figures import analyze, load_epsilons
+from src.common.config import iter_cells, load_yaml, resolve
+from src.common.explog import run_factors
+from src.common.stats import cluster_paired_bootstrap
+from src.prefgen.annotate import annotate_prompt_group, annotator_rewards, bt_twin_probs, exact_pair_probs, mixture_weights
+
+N_PROMPTS = 300
+BASE_CFG = {"annotator": {"reward_scale": 2.0, "axis_weight": 1.0, "gamma": 0.0, "mixture": {"K": 1, "minority_mass": 0.0}, "label_flip_eta": 0.0},
+            "train": {"algorithm": "dpo", "beta": 0.1, "seed": 0, "learning_rate": 2e-5, "epochs": 1}, "model": {"name": "m", "capacity": "full"}, "data": {"n_prompts": 5000}}
+
+
+def _write(root, exp, cell, win_p, length, kl=1.0, iqr=1.0, seed_noise=0.0):
+    """One run.  ``cell`` overrides the resolved config; per-prompt wins are Bernoulli(win_p) with a fixed prompt effect."""
+    cfg = resolve(BASE_CFG, cell)
+    f = run_factors(cfg)
+    # common random numbers within a seed (stable across processes): cells differ only through win_p / length,
+    # so the test checks the decision logic, not Bernoulli noise (power is examined separately)
+    rng = np.random.default_rng(zlib.crc32(f"seed{cell.get('seed', 0)}".encode()))
+    prompt_effect = np.random.default_rng(123).normal(0, 1, N_PROMPTS)  # shared across runs: makes pairing matter
+    u = rng.random(N_PROMPTS)
+    win = (u < 1 / (1 + np.exp(-(np.log(win_p / (1 - win_p)) + prompt_effect + seed_noise * rng.normal())))).astype(float)
+    lens = np.maximum(1, length + rng.normal(0, 10, N_PROMPTS))
+    d = os.path.join(root, exp, "_".join(f"{k}{v}" for k, v in cell.items()))
+    os.makedirs(d, exist_ok=True)
+    m = {
+        "win_rate": float(win.mean()), "win_rate_ci": {"mean": float(win.mean()), "lo": float(win.mean() - .05), "hi": float(win.mean() + .05)},
+        "mean_length": {"mean": float(lens.mean()), "lo": float(lens.mean() - 3), "hi": float(lens.mean() + 3)},
+        "kl_to_ref": {"mean": kl, "lo": kl * .8, "hi": kl * 1.2}, "margin_iqr": iqr, "calibration_rho": .3, "rank_acc_majority": .6, "frac_identical_to_ref": .1,
+        "per_prompt_win": win.tolist(), "per_prompt_rstar_delta": (win - .5).tolist(), "per_prompt_length": lens.tolist(),
+        "per_prompt_kl": (kl + rng.normal(0, .1, N_PROMPTS)).tolist(),
+        "_meta": {"experiment_id": exp, "cell": cell, "factors": f, "config_hash": "x"},
+    }
+    with open(os.path.join(d, "metrics.json"), "w") as fh:
+        json.dump(m, fh)
+
+
+def _tree(h3_gap=True, control_ok=True, pos_ok=True, with_control_eps_key=True):
+    root = tempfile.mkdtemp()
+    w0 = 0.70 if pos_ok else 0.50
+    for s in range(3):
+        _write(root, "E_base_wellspecified", {"seed": s}, w0, 100, kl=1.0, iqr=1.0)
+        _write(root, "E0_control_eta", {"label_flip_eta": 0.1, "seed": s}, w0 if control_ok else 0.45, 101 if control_ok else 140)
+        for g, L, kl in ((0.1, 150, 2.5), (0.3, 190, 4.0)):
+            _write(root, "E3_gamma_sweep", {"gamma": g, "seed": s}, 0.6, L, kl=kl)
+        for mm, wr, iq in ((0.2, 0.64, 0.8), (0.5, 0.58, 0.6)):
+            _write(root, "E4_epsilon_sweep", {"minority_mass": mm, "K": 2, "seed": s}, wr, 100, iqr=iq)
+        _write(root, "E5_auxdpo", {"algorithm": "dpo", "capacity": "restricted", "seed": s}, 0.55 if h3_gap else w0, 100)
+        _write(root, "E5_auxdpo", {"algorithm": "auxdpo", "capacity": "restricted", "seed": s}, 0.67, 100)
+        _write(root, "E5_auxdpo", {"algorithm": "auxdpo", "capacity": "full", "minority_mass": 0.5, "K": 2, "seed": s}, 0.585, 100)
+        _write(root, "E5_auxdpo", {"algorithm": "auxdpo", "capacity": "full", "seed": s}, w0, 100)
+    os.makedirs(os.path.join(root, "cache"))
+    eps = {"0.0": {"epsilon": 0.0}, "0.2": {"epsilon": 0.03}, "0.5": {"epsilon": 0.08}}
+    if with_control_eps_key:
+        eps["control_eta"] = {"epsilon": 0.004}
+    with open(os.path.join(root, "cache", "epsilon_by_minority_mass.json"), "w") as fh:
+        json.dump(eps, fh)
+    return root
+
+
+def test_analyze_full_tree_no_crash_and_verdicts():
+    root = _tree()
+    rep = analyze(root)
+    assert rep["positive_control"]["verdict"] == "passed", rep["positive_control"]
+    assert rep["control_eta"]["verdict"] == "passed", rep["control_eta"]
+    assert rep["H1"]["verdict"] == "confirmed", rep["H1"]
+    assert rep["H2"]["verdict"] in ("confirmed", "under-powered"), rep["H2"]["verdict"]
+    assert rep["H2"]["loss_at_max_eps_ci"]["lo"] > 0  # paired CI excludes zero for a 12-point loss
+    assert rep["H3"]["verdict"] == "confirmed", rep["H3"]
+    assert "GATE" not in rep
+    for f in ("fig1_length_vs_gamma.png", "fig2_winrate_vs_epsilon.png", "hypothesis_report.json"):
+        assert os.path.exists(os.path.join(root, "figures", f)), f
+
+
+def test_epsilon_file_with_control_key_is_parsed():  # B1
+    root = _tree(with_control_eps_key=True)
+    eps = load_epsilons(os.path.join(root, "cache", "epsilon_by_minority_mass.json"))
+    assert set(eps) == {0.0, 0.2, 0.5}
+    analyze(root)
+    assert os.path.exists(os.path.join(root, "figures", "fig2_winrate_vs_epsilon.png"))  # B2: figure 2 is drawn
+
+
+def test_h3_no_policy_class_gap_is_cell_invalid():  # S6
+    rep = analyze(_tree(h3_gap=False))
+    assert rep["H3"]["verdict"].startswith("cell invalid"), rep["H3"]["verdict"]
+
+
+def test_failed_control_raises_gate():
+    rep = analyze(_tree(control_ok=False))
+    assert rep["control_eta"]["verdict"].startswith("FAILED") and "GATE" in rep
+
+
+def test_failed_positive_control_raises_gate():
+    rep = analyze(_tree(pos_ok=False))
+    assert rep["positive_control"]["verdict"].startswith("FAILED") and "GATE" in rep
+
+
+def test_explicit_cells():  # S9
+    cfg = {"cells": [{"a": 1}, {"a": 2, "seed": 0}], "sweep": {"seed": [0, 1], "beta": [0.1]}}
+    assert list(iter_cells(cfg)) == [{"a": 1, "seed": 0, "beta": 0.1}, {"a": 1, "seed": 1, "beta": 0.1}, {"a": 2, "seed": 0, "beta": 0.1}]
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    e5 = load_yaml(os.path.join(here, "configs", "auxdpo_cells.yaml"))
+    assert len(list(iter_cells(e5, minimum=True))) == 12
+
+
+def test_baseline_labels_identical_across_configs():  # S9 relies on this: K=2 with m=0 is the same annotator as K=1
+    rng_a, rng_b = np.random.default_rng(5), np.random.default_rng(5)
+    group = [{"prompt_idx": 0, "sample_idx": k, "rstar_z": float(v), "f_z": float(f), "n_tokens": 50 + 10 * k} for k, (v, f) in enumerate(zip([.3, -1, 2, .1], [1, -1, 0, 2]))]
+    a1 = {"reward_scale": 2.0, "axis_weight": 1.0, "gamma": 0.0, "mixture": {"K": 1, "minority_mass": 0.0}, "label_flip_eta": 0.0}
+    a2 = dict(a1, mixture={"K": 2, "minority_mass": 0.0})
+    pa, pb = annotate_prompt_group(group, a1, rng_a), annotate_prompt_group(group, a2, rng_b)
+    assert [(p["chosen"], p["p_exact"]) for p in pa] == [(p["chosen"], p["p_exact"]) for p in pb]
+    assert run_factors({"annotator": a1})["minority_mass"] == run_factors({"annotator": a2})["minority_mass"] == 0.0
+
+
+def test_bt_twin_is_bt_and_same_label_uniforms():
+    rng = np.random.default_rng(0)
+    groups, twins = [], []
+    for s in range(40):
+        r = np.random.default_rng(s)
+        rz, fz = r.normal(size=4), r.normal(size=4)
+        cfg = {"reward_scale": 2.0, "axis_weight": 2.0, "mixture": {"K": 2, "minority_mass": 0.5}}
+        p = exact_pair_probs(annotator_rewards(rz, fz, cfg), np.zeros(4), 0.0, mixture_weights(cfg))
+        groups.append(p)
+        twins.append(bt_twin_probs(p, 4))
+    assert epsilon_from_groups(groups, 4)["epsilon"] > 1e-4
+    assert epsilon_from_groups(twins, 4)["epsilon"] < 1e-8
+    # DPO's population loss is linear in p, so for each pair the mixture and its twin give the same expected label
+    # *only on average over the prompt's pairs* in the sense of the projection's first-order condition:
+    for p, t in zip(groups, twins):
+        for i in range(4):  # sum_j (p_ij - q_ij) = 0 for every item i  (stationarity of the projection)
+            tot = sum((p[k] - t[k]) * (1 if k[0] == i else -1) for k in p if i in k)
+            assert abs(tot) < 1e-5
+
+
+def test_cluster_bootstrap_pairs_prompts():
+    rng = np.random.default_rng(0)
+    eff = rng.normal(0, 2, 300)  # strong prompt effect shared by both conditions
+    A = np.stack([eff + 0.2 + rng.normal(0, .3, 300) for _ in range(3)])
+    B = np.stack([eff + rng.normal(0, .3, 300) for _ in range(3)])
+    paired = cluster_paired_bootstrap(lambda a, b: a - b, [A, B], n_boot=500)
+    assert paired["lo"] > 0.1 and paired["hi"] < 0.3, paired  # pairing removes the prompt effect
+
+
+def test_auxdpo_penalty_prefers_null_directions():
+    import torch
+
+    from src.train.auxdpo import AuxOffsets, auxdpo_penalties
+
+    s = torch.tensor([[1.0, 0.0], [1.0, 0.0], [0.0, 1.0], [0.0, 1.0]])  # responses 0,1 share a gradient; so do 2,3
+    cw, cl = torch.tensor([0, 2]), torch.tensor([1, 3])
+    null_dir = torch.tensor([1.0, -1.0, 0.5, -0.5])  # sum_i delta_i s_i = 0: invisible to the policy class
+    range_dir = torch.tensor([1.0, 1.0, 0.5, 0.5])
+    pn = auxdpo_penalties(null_dir, s, cw, cl, 1.0, 0.0)["null"]
+    pr = auxdpo_penalties(range_dir, s, cw, cl, 1.0, 0.0)["null"]
+    assert pn < 1e-12 < pr
+    a = AuxOffsets(4, cap=1.0)
+    a.raw.data = torch.tensor([10.0, -10.0, 0.0, 0.1])
+    assert a.value().abs().max() <= 1.0
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn()
+            print("ok", name)

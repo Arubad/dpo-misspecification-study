@@ -20,7 +20,20 @@ import numpy as np
 import pandas as pd
 
 from ..common.stats import linear_fit
-from .hypotheses import _cell_table, control_eta, test_h1, test_h2, test_h3
+from .hypotheses import _cell_table, _factors, baseline, control_eta, positive_control, test_h1, test_h2, test_h3
+
+
+def load_epsilons(path: str) -> Dict[float, float]:
+    """minority_mass -> epsilon.  Non-numeric keys (e.g. ``control_eta``) are reported separately, not parsed (B1)."""
+    with open(path) as f:
+        raw = json.load(f)
+    out = {}
+    for k, v in raw.items():
+        try:
+            out[float(k)] = float(v["epsilon"])
+        except (TypeError, ValueError):
+            continue
+    return out
 
 
 def load_all_metrics(results_root: str) -> Dict[str, List[Dict]]:
@@ -47,7 +60,8 @@ def fig_length_vs_gamma(rows: List[Dict], beta: float, out: str) -> None:
     df = _cell_table(rows)
     if df.empty or "gamma" not in df:
         return
-    df = df[df.get("beta", beta) == beta] if "beta" in df else df
+    df = df[((df["beta"] - beta).abs() < 1e-12) & (df["minority_mass"] == 0) & (df["label_flip_eta"] == 0) & (df["algorithm"] == "dpo") & (df["capacity"] == "full")]
+    df = df.drop_duplicates(subset=["gamma", "seed"])
     g = df.groupby("gamma").agg(length=("mean_length", "mean"), lo=("mean_length_lo", "mean"), hi=("mean_length_hi", "mean"), kl=("kl_to_ref", "mean")).reset_index()
     fig, ax = plt.subplots(1, 2, figsize=(9, 3.5))
     ax[0].errorbar(g["gamma"] / beta, g["length"], yerr=[g["length"] - g["lo"], g["hi"] - g["length"]], marker="o")
@@ -66,8 +80,11 @@ def fig_winrate_vs_epsilon(rows: List[Dict], epsilons: Dict[float, float], out: 
     df = _cell_table(rows)
     if df.empty or "minority_mass" not in df:
         return
+    df = df[(df["algorithm"] == "dpo") & (df["capacity"] == "full") & (df["gamma"] == 0) & (df["label_flip_eta"] == 0) & (~df["bt_twin"].fillna(False).astype(bool))]
+    df = df.drop_duplicates(subset=["minority_mass", "seed"])
     df["eps"] = df["minority_mass"].map(epsilons)
-    g = df.groupby("eps").agg(wr=("win_rate", "mean"), lo=("win_rate_lo", "mean"), hi=("win_rate_hi", "mean"), iqr=("margin_iqr", "mean"), rho=("calibration_rho", "mean")).reset_index()
+    # evaluate_cell stores the win-rate CI under win_rate_ci (B2)
+    g = df.groupby("eps").agg(wr=("win_rate", "mean"), lo=("win_rate_ci_lo", "mean"), hi=("win_rate_ci_hi", "mean"), iqr=("margin_iqr", "mean"), rho=("calibration_rho", "mean")).reset_index()
     fig, ax = plt.subplots(1, 3, figsize=(12, 3.5))
     ax[0].errorbar(g["eps"], g["wr"], yerr=[g["wr"] - g["lo"], g["hi"] - g["wr"]], marker="o")
     ax[0].set_xlabel("epsilon (KL to BT family)")
@@ -104,36 +121,36 @@ def fig_convergence(results_root: str, out: str) -> Dict:
     return fits
 
 
-def analyze(results_root: str, epsilons: Dict[float, float] | None = None, beta: float = 0.1) -> Dict:
+def analyze(results_root: str, epsilons: Dict[float, float] | None = None, beta: float = 0.1, exclude_smoke: bool = True) -> Dict:
     figdir = os.path.join(results_root, "figures")
     os.makedirs(figdir, exist_ok=True)
     allm = load_all_metrics(results_root)
+    if exclude_smoke:
+        allm.pop("SMOKE", None)
+    rows = [r for exp in sorted(allm) for r in allm[exp]]  # every test selects its cells by run factors
     eps_path = os.path.join(results_root, "cache", "epsilon_by_minority_mass.json")
     if epsilons is None and os.path.exists(eps_path):
-        with open(eps_path) as f:
-            epsilons = {float(k): v["epsilon"] for k, v in json.load(f).items()}
+        epsilons = load_epsilons(eps_path)
     epsilons = epsilons or {}
-    report: Dict = {}
-    e3 = allm.get("E3_gamma_sweep", [])
-    e4 = allm.get("E4_epsilon_sweep", [])
-    e5 = allm.get("E5_auxdpo", [])
-    ctrl = allm.get("E0_control_eta", [])
-    if e3:
-        fig_length_vs_gamma(e3, beta, os.path.join(figdir, "fig1_length_vs_gamma.png"))
-        report["H1"] = test_h1(e3, beta)
-    if e4 and epsilons:
-        fig_winrate_vs_epsilon(e4, epsilons, os.path.join(figdir, "fig2_winrate_vs_epsilon.png"))
-        report["H2"] = test_h2(e4, epsilons)
-    if e5:
-        aux = [m for m in e5 if m.get("_meta", {}).get("cell", {}).get("algorithm") == "auxdpo"]
-        dpo = [m for m in e5 if m.get("_meta", {}).get("cell", {}).get("algorithm") == "dpo"]
-        full = [m for m in dpo if m.get("_meta", {}).get("cell", {}).get("capacity", "full") == "full" and m.get("_meta", {}).get("cell", {}).get("minority_mass", 0) == 0]
-        report["H3"] = test_h3(dpo, aux, full)
-    if ctrl and e3:
-        base = [m for m in e3 if m.get("_meta", {}).get("cell", {}).get("gamma") == 0]
-        report["control_eta"] = control_eta(ctrl, base)
+    report: Dict = {"experiments_found": {k: len(v) for k, v in allm.items()}}
+    report["positive_control"] = positive_control(rows, beta)
+    report["control_eta"] = control_eta(rows, beta)
+    if any(_factors(r).get("gamma", 0) > 0 for r in rows):
+        fig_length_vs_gamma(rows, beta, os.path.join(figdir, "fig1_length_vs_gamma.png"))
+        report["H1"] = test_h1(rows, beta)
+    if any(_factors(r).get("minority_mass", 0) > 0 for r in rows):
+        if epsilons:
+            fig_winrate_vs_epsilon(rows, epsilons, os.path.join(figdir, "fig2_winrate_vs_epsilon.png"))
+            report["H2"] = test_h2(rows, epsilons, beta=beta)
+        else:
+            report["H2"] = {"verdict": "inconclusive", "reason": "no epsilon_by_minority_mass.json; run `python -m src.run epsilon` first"}
+    if any(_factors(r).get("algorithm") == "auxdpo" for r in rows):
+        report["H3"] = test_h3(rows, beta)
+    gates = [report["positive_control"].get("verdict", ""), report["control_eta"].get("verdict", "")]
+    if any(g.startswith("FAILED") for g in gates):
+        report["GATE"] = "a gate failed: per the pre-registration, no hypothesis verdict may be reported until it passes"
     report["E6_convergence_fits"] = fig_convergence(results_root, os.path.join(figdir, "fig4_convergence.png"))
     with open(os.path.join(figdir, "hypothesis_report.json"), "w") as f:
         json.dump(report, f, indent=2, default=float)
-    print(json.dumps({k: (v.get("verdict") if isinstance(v, dict) else v) for k, v in report.items()}, indent=2, default=str))
+    print(json.dumps({k: (v.get("verdict") if isinstance(v, dict) and "verdict" in v else v) for k, v in report.items() if k != "E6_convergence_fits"}, indent=2, default=str))
     return report

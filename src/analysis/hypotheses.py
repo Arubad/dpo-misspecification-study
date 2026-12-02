@@ -1,21 +1,49 @@
 """Pre-registered pass/fail tests, applied mechanically to the collected metrics.
 
-Each function returns ``{"verdict": "confirmed"|"refuted"|"under-powered"|"inconclusive", ...evidence}``.
-The thresholds are copied from PREREGISTRATION.md (v0.2) and must not be edited
-here without a dated amendment there.
+Each test returns ``{"verdict": ..., ...evidence}`` with verdict one of
+``confirmed | refuted | under-powered | inconclusive | cell invalid: <why>``.
+The numeric thresholds are copied from PREREGISTRATION.md (v0.2) and must not
+be edited here without a dated amendment there.
+
+Changes in v0.3 of this file (code brought in line with the pre-registration's
+text, no threshold changed; see HANDOFF.md §4):
+* cells are matched on the run's resolved *factors* (``_meta.factors``), not on
+  the keys its config happened to sweep, and the well-specified baseline
+  (gamma = 0, m = 0, eta = 0, DPO, full capacity) is shared across experiments (S9, S10);
+* comparisons use the paired, seed-clustered bootstrap over the same held-out
+  prompts (pre-registration §6; S4);
+* H3 reports an explicit manipulation check: a cell whose gap is not
+  significantly positive is "cell invalid", never "refuted" (S6);
+* the KL ratio is NaN (not +inf) when the baseline KL is not positive, so it can
+  never pass by accident, and it carries a CI (S7);
+* H1 reports both readings of "4 of 5 (gamma-level x seed) comparisons" (S5,
+  owner decision); the verdict uses the original code's reading until amended.
 """
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import numpy as np
 import pandas as pd
 
-from ..common.stats import bootstrap_ci, linear_fit, spearman
+from ..common.stats import bootstrap_ci, cluster_paired_bootstrap, linear_fit, spearman
+
+WS = {"gamma": 0.0, "minority_mass": 0.0, "label_flip_eta": 0.0, "algorithm": "dpo", "capacity": "full", "bt_twin": False}
+
+
+def _factors(r: Dict) -> Dict:
+    meta = r.get("_meta", {})
+    f = dict(meta.get("factors") or {})
+    if not f:  # metrics written before factors existed: fall back to the swept cell
+        c = meta.get("cell", {})
+        f = {"gamma": c.get("gamma", 0.0), "minority_mass": c.get("minority_mass", 0.0), "label_flip_eta": c.get("label_flip_eta", 0.0),
+             "algorithm": c.get("algorithm", "dpo"), "capacity": c.get("capacity", "full"), "beta": c.get("beta", 0.1), "seed": c.get("seed", 0), "bt_twin": False}
+    f["experiment_id"] = meta.get("experiment_id")
+    return f
 
 
 def _cell_table(rows: List[Dict]) -> pd.DataFrame:
-    """Flatten metrics.json records into one row per cell with scalar columns."""
+    """Flatten metrics.json records into one row per run with scalar columns plus its factors."""
     flat = []
     for r in rows:
         d = {k: v for k, v in r.items() if not k.startswith("_") and not isinstance(v, (dict, list))}
@@ -23,108 +51,252 @@ def _cell_table(rows: List[Dict]) -> pd.DataFrame:
             if isinstance(v, dict) and "mean" in v:
                 d[k] = v["mean"]
                 d[f"{k}_lo"], d[f"{k}_hi"] = v.get("lo"), v.get("hi")
-        d.update(r.get("_meta", {}).get("cell", {}))
+        d.update(_factors(r))
         flat.append(d)
     return pd.DataFrame(flat)
 
 
-def test_h1(rows: List[Dict], beta: float = 0.1) -> Dict:
-    """H1: mean length at gamma=0.3 > 1.25 x length at gamma=0 in >= 4 of 5 (gamma-level x seed) comparisons,
-    and KL rises > 2x over the range.  Refuted if change < 5% or Spearman(gamma, length) < 0.6."""
-    df = _cell_table(rows)
-    df = df[(df.get("beta", beta) == beta)] if "beta" in df else df
-    if df.empty or "gamma" not in df:
-        return {"verdict": "inconclusive", "reason": "no gamma cells"}
+def select(rows: List[Dict], beta: Optional[float] = 0.1, dedupe: bool = True, **want) -> List[Dict]:
+    """Runs whose factors match ``want`` (and beta).  With ``dedupe`` keep one run per seed (first found)."""
+    out, seen = [], set()
+    for r in rows:
+        f = _factors(r)
+        if beta is not None and abs(float(f.get("beta", 0.1)) - beta) > 1e-12:
+            continue
+        ok = True
+        for k, v in want.items():
+            fv = f.get(k, WS.get(k))
+            if isinstance(v, float) or isinstance(fv, float):
+                ok &= fv is not None and abs(float(fv) - float(v)) < 1e-9
+            else:
+                ok &= fv == v
+        if not ok:
+            continue
+        if dedupe:
+            if f.get("seed") in seen:
+                continue
+            seen.add(f.get("seed"))
+        out.append(r)
+    return out
+
+
+def baseline(rows: List[Dict], beta: float = 0.1, **override) -> List[Dict]:
+    """Well-specified DPO runs (one per seed) from any experiment."""
+    want = dict(WS)
+    want.update(override)
+    return select(rows, beta=beta, **want)
+
+
+def per_prompt(rows: List[Dict], key: str = "per_prompt_win") -> Optional[np.ndarray]:
+    arrs = [np.asarray(r[key], dtype=float) for r in rows if key in r]
+    if not arrs or len(set(len(a) for a in arrs)) != 1:
+        return None
+    return np.stack(arrs)
+
+
+def _seed_map(rows: List[Dict], key: str = "win_rate") -> Dict[int, float]:
+    return {int(_factors(r)["seed"]): float(r[key]) for r in rows if key in r}
+
+
+def diff_ci(rows_a: List[Dict], rows_b: List[Dict], key: str = "per_prompt_win") -> Dict:
+    """CI of mean(a) - mean(b), paired over prompts, clustered over seeds; falls back to seed means."""
+    A, B = per_prompt(rows_a, key), per_prompt(rows_b, key)
+    if A is not None and B is not None and A.shape[1] == B.shape[1]:
+        return cluster_paired_bootstrap(lambda a, b: a - b, [A, B])
+    sa, sb = [float(np.mean(r[key])) if isinstance(r.get(key), list) else float(r.get("win_rate", np.nan)) for r in rows_a], \
+             [float(np.mean(r[key])) if isinstance(r.get(key), list) else float(r.get("win_rate", np.nan)) for r in rows_b]
+    if not sa or not sb:
+        return {"mean": float("nan"), "lo": float("nan"), "hi": float("nan")}
+    return {"mean": float(np.mean(sa) - np.mean(sb)), "lo": float("nan"), "hi": float("nan"), "note": "no per-prompt arrays; no CI"}
+
+
+# --------------------------------------------------------------------------- H1
+def test_h1(rows: List[Dict], beta: float = 0.1, base_rows: Optional[List[Dict]] = None) -> Dict:
+    """H1: mean length at the top gamma > 1.25 x length at gamma=0 in >= 4 of 5 comparisons (code reading: per seed,
+    all seeds), and KL rises > 2x over the range.  Refuted if change < 5% or Spearman(gamma, length) < 0.6."""
+    allr = list(rows) + list(base_rows or [])
+    df = _cell_table(allr)
+    df = df[(df["beta"] - beta).abs() < 1e-12] if "beta" in df else df
+    df = df[(df["minority_mass"] == 0) & (df["label_flip_eta"] == 0) & (df["algorithm"] == "dpo") & (df["capacity"] == "full")] if not df.empty else df
+    if df.empty or df["gamma"].nunique() < 2 or (df["gamma"] == 0).sum() == 0:
+        return {"verdict": "inconclusive", "reason": "need gamma=0 and at least one gamma>0"}
+    df = df.drop_duplicates(subset=["gamma", "seed"])
     base = df[df["gamma"] == 0].groupby("seed")["mean_length"].mean()
-    top = df[df["gamma"] == df["gamma"].max()].groupby("seed")["mean_length"].mean()
+    gmax = df["gamma"].max()
+    top = df[df["gamma"] == gmax].groupby("seed")["mean_length"].mean()
     ratios = (top / base).dropna()
     rho = spearman(df["gamma"].values, df["mean_length"].values)
-    kl_base = df[df["gamma"] == 0]["kl_to_ref"].mean()
-    kl_top = df[df["gamma"] == df["gamma"].max()]["kl_to_ref"].mean()
-    kl_ratio = float(kl_top / kl_base) if kl_base > 0 else float("inf")
+    # alternative reading (S5): every (gamma>0 level x seed) against the same seed's gamma=0
+    alt = []
+    for _, r in df[df["gamma"] > 0].iterrows():
+        if r["seed"] in base.index:
+            alt.append(r["mean_length"] / base[r["seed"]])
+    b_rows = baseline(allr, beta)
+    t_rows = select(allr, beta=beta, gamma=gmax, minority_mass=0.0, label_flip_eta=0.0, algorithm="dpo", capacity="full")
+    kl_base = float(df[df["gamma"] == 0]["kl_to_ref"].mean())
+    kl_top = float(df[df["gamma"] == gmax]["kl_to_ref"].mean())
+    kl_ratio = float(kl_top / kl_base) if kl_base > 0 else float("nan")
+    KB, KT = per_prompt(b_rows, "per_prompt_kl"), per_prompt(t_rows, "per_prompt_kl")
+    kl_ratio_ci = cluster_paired_bootstrap(lambda b, t: t / b if b > 0 else float("nan"), [KB, KT]) if KB is not None and KT is not None and KB.shape[1] == KT.shape[1] else None
     n_pass = int((ratios > 1.25).sum())
     change = float(ratios.mean() - 1)
     if change < 0.05 or rho < 0.6:
         verdict = "refuted"
-    elif n_pass >= min(4, len(ratios)) and kl_ratio > 2:
+    elif n_pass >= min(4, len(ratios)) and np.isfinite(kl_ratio) and kl_ratio > 2:
         verdict = "confirmed"
     else:
         verdict = "under-powered"
     slope = linear_fit(df["gamma"].values / beta, df["mean_length"].values)
-    return {"verdict": verdict, "length_ratio_by_seed": ratios.to_dict(), "n_seeds_over_1p25": n_pass, "spearman_gamma_length": rho, "kl_ratio": kl_ratio, "length_vs_gamma_over_beta_slope": slope}
+    implied = df.groupby("gamma")["implied_gamma"].mean().to_dict() if "implied_gamma" in df else {}
+    return {
+        "verdict": verdict, "gamma_max": float(gmax), "length_ratio_by_seed": {int(k): float(v) for k, v in ratios.items()}, "n_seeds_over_1p25": n_pass,
+        "alt_reading_all_levels": {"n_over_1p25": int(np.sum(np.array(alt) > 1.25)), "n_comparisons": len(alt), "ratios": [float(a) for a in alt]},
+        "spearman_gamma_length": rho, "kl_ratio": kl_ratio, "kl_ratio_ci": kl_ratio_ci, "length_vs_gamma_over_beta_slope": slope,
+        "implied_gamma_by_gamma": {float(k): float(v) for k, v in implied.items()},
+    }
 
 
-def test_h2(rows: List[Dict], epsilons: Dict[float, float]) -> Dict:
+# --------------------------------------------------------------------------- H2
+def test_h2(rows: List[Dict], epsilons: Dict[float, float], base_rows: Optional[List[Dict]] = None, beta: float = 0.1) -> Dict:
     """H2: win-rate loss monotone in eps with linear R^2 > 0.8 for eps <= 0.1, and margin IQR shrinks > 30% at the largest eps.
     Refuted if win-rate loss at the largest eps is within the 95% CI of zero.  ``epsilons`` maps minority_mass -> epsilon."""
-    df = _cell_table(rows)
-    if df.empty or "minority_mass" not in df:
-        return {"verdict": "inconclusive", "reason": "no mixture cells"}
-    df["eps"] = df["minority_mass"].map(epsilons)
-    base = df[df["minority_mass"] == 0]
-    wr0 = base["win_rate"].mean()
-    iqr0 = base["margin_iqr"].mean()
-    agg = df.groupby("eps").agg(win_rate=("win_rate", "mean"), margin_iqr=("margin_iqr", "mean")).reset_index().sort_values("eps")
-    agg["loss"] = wr0 - agg["win_rate"]
-    top = df[df["eps"] == agg["eps"].max()]
-    loss_top = bootstrap_ci((wr0 - top["win_rate"]).values)
+    allr = list(rows) + list(base_rows or [])
+    base = baseline(allr, beta)
+    mix = [r for r in allr if _factors(r).get("minority_mass", 0) > 0 and not _factors(r).get("bt_twin") and _factors(r).get("algorithm") == "dpo" and _factors(r).get("capacity", "full") == "full"]
+    if not base or not mix:
+        return {"verdict": "inconclusive", "reason": "need well-specified baseline and mixture cells"}
+    masses = sorted({float(_factors(r)["minority_mass"]) for r in mix})
+    wr0 = float(np.mean([r["win_rate"] for r in base]))
+    iqr0 = float(np.mean([r["margin_iqr"] for r in base]))
+    curve = [{"minority_mass": 0.0, "eps": float(epsilons.get(0.0, 0.0)), "win_rate": wr0, "loss": 0.0, "margin_iqr": iqr0}]
+    for m in masses:
+        rm = select(mix, beta=beta, minority_mass=m, bt_twin=False, algorithm="dpo", capacity="full")
+        wr = float(np.mean([r["win_rate"] for r in rm]))
+        curve.append({"minority_mass": m, "eps": float(epsilons.get(m, np.nan)), "win_rate": wr, "loss": wr0 - wr,
+                      "loss_ci": diff_ci(base, rm), "margin_iqr": float(np.mean([r["margin_iqr"] for r in rm])),
+                      "rank_acc_majority": float(np.mean([r.get("rank_acc_majority", np.nan) for r in rm])), "n_seeds": len(rm)})
+    agg = pd.DataFrame(curve).sort_values("eps")
+    if agg["eps"].isna().any():
+        return {"verdict": "inconclusive", "reason": "missing epsilon for some minority_mass", "curve": curve}
+    top = max(curve[1:], key=lambda c: c["eps"])
+    loss_top = top["loss_ci"]
     small = agg[agg["eps"] <= 0.1]
     fit = linear_fit(small["eps"].values, small["loss"].values) if len(small) >= 3 else {"r2": float("nan"), "slope": float("nan")}
     rho = spearman(agg["eps"].values, agg["loss"].values)
-    iqr_shrink = float(1 - top["margin_iqr"].mean() / iqr0) if iqr0 > 0 else float("nan")
-    if loss_top["lo"] <= 0 <= loss_top["hi"]:
+    iqr_shrink = float(1 - top["margin_iqr"] / iqr0) if iqr0 > 0 else float("nan")
+    if np.isfinite(loss_top.get("lo", np.nan)) and loss_top["lo"] <= 0 <= loss_top["hi"]:
         verdict = "refuted"
     elif rho > 0.9 and fit["r2"] > 0.8 and iqr_shrink > 0.30:
         verdict = "confirmed"
     else:
         verdict = "under-powered"
-    return {"verdict": verdict, "curve": agg.to_dict("records"), "loss_at_max_eps_ci": loss_top, "linear_fit_small_eps": fit, "spearman_eps_loss": rho, "margin_iqr_shrink": iqr_shrink}
+    out = {"verdict": verdict, "curve": curve, "loss_at_max_eps_ci": loss_top, "linear_fit_small_eps": fit, "spearman_eps_loss": rho, "margin_iqr_shrink": iqr_shrink,
+           "eps_range": [float(agg["eps"].min()), float(agg["eps"].max())]}
+    if agg["eps"].max() <= 0.1:
+        out["warning"] = "every epsilon level is <= 0.1, so the 'then breaks' regime is not reached (HANDOFF.md B5)"
+    out["bt_twin"] = twin_comparison(allr, beta)
+    return out
 
 
-def test_h3(rows_dpo: List[Dict], rows_aux: List[Dict], rows_full_capacity: List[Dict]) -> Dict:
+def twin_comparison(rows: List[Dict], beta: float = 0.1) -> Dict:
+    """Secondary (needs the bt_twin cells): mixture vs its BT projection at each minority mass.
+
+    Same target, epsilon = 0 for the twin.  loss(mixture) ~ loss(twin) means the damage is target shift inside
+    the BT family; loss(mixture) > loss(twin) is an effect of leaving the BT family."""
+    out = {}
+    for m in sorted({float(_factors(r)["minority_mass"]) for r in rows if _factors(r).get("bt_twin")}):
+        mx = select(rows, beta=beta, minority_mass=m, bt_twin=False, algorithm="dpo", capacity="full")
+        tw = select(rows, beta=beta, minority_mass=m, bt_twin=True, algorithm="dpo", capacity="full")
+        if mx and tw:
+            out[str(m)] = {"win_rate_mixture_minus_twin": diff_ci(mx, tw), "rstar_delta_mixture_minus_twin": diff_ci(mx, tw, "per_prompt_rstar_delta"),
+                           "rank_acc_mixture": float(np.mean([r.get("rank_acc_majority", np.nan) for r in mx])), "rank_acc_twin": float(np.mean([r.get("rank_acc_majority", np.nan) for r in tw]))}
+    return out
+
+
+# --------------------------------------------------------------------------- H3
+def _recovery(full: List[Dict], broken: List[Dict], fixed: List[Dict]) -> Dict:
+    """Recovery = (fixed - broken) / (full - broken), pooled, with a paired clustered CI, plus the per-seed values."""
+    F, Bk, Fx = per_prompt(full), per_prompt(broken), per_prompt(fixed)
+    gap = diff_ci(full, broken)
+    out: Dict = {"gap": gap}
+    if F is not None and Bk is not None and Fx is not None:
+        out["recovery"] = cluster_paired_bootstrap(lambda f, b, x: (x - b) / (f - b) if (f - b) > 1e-9 else float("nan"), [F, Bk, Fx])
+    else:
+        fm, bm, xm = (float(np.mean([r["win_rate"] for r in rs])) for rs in (full, broken, fixed))
+        out["recovery"] = {"mean": (xm - bm) / (fm - bm) if fm - bm > 1e-9 else float("nan"), "lo": float("nan"), "hi": float("nan")}
+    fmean = float(np.mean([r["win_rate"] for r in full]))
+    b_s, x_s = _seed_map(broken), _seed_map(fixed)
+    out["recovery_by_seed"] = {s: ((x_s[s] - b_s[s]) / (fmean - b_s[s]) if fmean - b_s[s] > 1e-9 else float("nan")) for s in sorted(set(b_s) & set(x_s))}
+    out["gap_significant"] = bool(np.isfinite(gap.get("lo", np.nan)) and gap["lo"] > 0)
+    return out
+
+
+def test_h3(rows: List[Dict], beta: float = 0.1) -> Dict:
     """H3 (v0.2): AuxDPO recovers >= 50% of the policy-class gap (restricted vs full capacity, well-specified labels)
-    in >= 2 of 3 seeds AND < 20% of the largest-eps mixture gap.  ``rows_*`` are the metrics of the relevant cells."""
-    d = _cell_table(rows_dpo)
-    a = _cell_table(rows_aux)
-    f = _cell_table(rows_full_capacity)
-    out: Dict = {}
-    # policy-class cell: capacity == restricted, minority_mass == 0
-    pc_d = d[(d.get("capacity") == "restricted") & (d.get("minority_mass", 0) == 0)] if "capacity" in d else d.iloc[0:0]
-    pc_a = a[(a.get("capacity") == "restricted") & (a.get("minority_mass", 0) == 0)] if "capacity" in a else a.iloc[0:0]
-    full = f[(f.get("minority_mass", 0) == 0)] if not f.empty else f
-    rec_pc = []
-    for seed in sorted(set(pc_d.get("seed", [])) & set(pc_a.get("seed", []))):
-        gap = full["win_rate"].mean() - pc_d[pc_d["seed"] == seed]["win_rate"].mean()
-        got = pc_a[pc_a["seed"] == seed]["win_rate"].mean() - pc_d[pc_d["seed"] == seed]["win_rate"].mean()
-        rec_pc.append(got / gap if gap > 0 else float("nan"))
-    # mixture cell: capacity full, largest minority_mass
-    mx_d = d[(d.get("capacity", "full") == "full")] if "minority_mass" in d else d.iloc[0:0]
-    rec_mx = float("nan")
-    if not mx_d.empty and "minority_mass" in a:
-        m = mx_d["minority_mass"].max()
-        gap = full["win_rate"].mean() - mx_d[mx_d["minority_mass"] == m]["win_rate"].mean()
-        got = a[(a.get("capacity", "full") == "full") & (a["minority_mass"] == m)]["win_rate"].mean() - mx_d[mx_d["minority_mass"] == m]["win_rate"].mean()
-        rec_mx = float(got / gap) if gap > 0 else float("nan")
-    n_pc = int(np.sum(np.array(rec_pc) >= 0.5)) if rec_pc else 0
-    if not rec_pc or np.isnan(rec_mx):
-        verdict = "inconclusive"
-    elif rec_mx > 0.5 or n_pc == 0:
+    in >= 2 of 3 seeds AND < 20% of the largest-eps mixture gap.  Refuted if > 50% of the mixture gap or < 20% of the
+    policy-class gap.  ``rows``: all runs (baseline, restricted dpo/auxdpo, mixture dpo/auxdpo)."""
+    full = baseline(rows, beta)
+    pc_d = select(rows, beta=beta, gamma=0.0, minority_mass=0.0, label_flip_eta=0.0, algorithm="dpo", capacity="restricted")
+    pc_a = select(rows, beta=beta, gamma=0.0, minority_mass=0.0, label_flip_eta=0.0, algorithm="auxdpo", capacity="restricted")
+    aux_rows = [r for r in rows if _factors(r).get("algorithm") == "auxdpo" and _factors(r).get("capacity", "full") == "full" and _factors(r).get("minority_mass", 0) > 0]
+    if not (full and pc_d and pc_a and aux_rows):
+        return {"verdict": "inconclusive", "reason": "missing cells", "n": {"full": len(full), "pc_dpo": len(pc_d), "pc_aux": len(pc_a), "mix_aux": len(aux_rows)}}
+    m = max(float(_factors(r)["minority_mass"]) for r in aux_rows)
+    mx_d = select(rows, beta=beta, minority_mass=m, bt_twin=False, algorithm="dpo", capacity="full")
+    mx_a = select(rows, beta=beta, minority_mass=m, bt_twin=False, algorithm="auxdpo", capacity="full")
+    pc = _recovery(full, pc_d, pc_a)
+    mx = _recovery(full, mx_d, mx_a) if mx_d and mx_a else None
+    ws_aux = select(rows, beta=beta, gamma=0.0, minority_mass=0.0, label_flip_eta=0.0, algorithm="auxdpo", capacity="full")
+    out: Dict = {"policy_class_cell": pc, "mixture_cell": mx, "mixture_minority_mass": m,
+                 "auxdpo_cost_when_well_specified": diff_ci(ws_aux, full) if ws_aux else None}
+    if not pc["gap_significant"]:
+        out["verdict"] = "cell invalid: restricted policy shows no significant win-rate gap to full capacity"
+        return out
+    if mx is None or not mx["gap_significant"]:
+        out["verdict"] = "cell invalid: mixture cell shows no significant win-rate gap" if mx is not None else "inconclusive"
+        return out
+    rec_pc = [v for v in pc["recovery_by_seed"].values() if np.isfinite(v)]
+    n_pc = int(np.sum(np.array(rec_pc) >= 0.5))
+    rec_mx = mx["recovery"]["mean"]
+    rec_pc_pooled = pc["recovery"]["mean"]
+    if rec_mx > 0.5 or (np.isfinite(rec_pc_pooled) and rec_pc_pooled < 0.2):
         verdict = "refuted"
     elif n_pc >= 2 and rec_mx < 0.2:
         verdict = "confirmed"
     else:
         verdict = "under-powered"
-    out.update({"verdict": verdict, "recovery_policy_class_by_seed": rec_pc, "recovery_mixture_at_max_eps": rec_mx})
+    out.update({"verdict": verdict, "n_seeds_pc_recovery_ge_0p5": n_pc, "recovery_mixture_at_max_eps": rec_mx})
     return out
 
 
-def control_eta(rows_control: List[Dict], rows_base: List[Dict]) -> Dict:
-    """Expected-to-fail control: the eta=0.1 cell must not change length by > 5% or win-rate beyond the seed CI."""
-    c, b = _cell_table(rows_control), _cell_table(rows_base)
-    if c.empty or b.empty:
-        return {"verdict": "inconclusive"}
-    len_change = float(c["mean_length"].mean() / b["mean_length"].mean() - 1)
-    wr_ci = bootstrap_ci(b["win_rate"].values) if len(b) > 1 else {"lo": b["win_rate"].min(), "hi": b["win_rate"].max()}
-    wr_c = float(c["win_rate"].mean())
+# --------------------------------------------------------------------------- control
+def control_eta(rows: List[Dict], beta: float = 0.1, eta: float = 0.1) -> Dict:
+    """Expected-to-fail control: the eta cell must not change length by > 5% or win-rate beyond the seed CI."""
+    c = select(rows, beta=beta, gamma=0.0, minority_mass=0.0, label_flip_eta=eta, algorithm="dpo", capacity="full")
+    b = baseline(rows, beta)
+    if not c or not b:
+        return {"verdict": "inconclusive", "n_control": len(c), "n_base": len(b)}
+    len_change = float(np.mean([r["mean_length"]["mean"] if isinstance(r["mean_length"], dict) else r["mean_length"] for r in c]) /
+                       np.mean([r["mean_length"]["mean"] if isinstance(r["mean_length"], dict) else r["mean_length"] for r in b]) - 1)
+    wr_b = [r["win_rate"] for r in b]
+    wr_ci = bootstrap_ci(wr_b) if len(b) > 1 else {"lo": min(wr_b), "hi": max(wr_b)}
+    wr_c = float(np.mean([r["win_rate"] for r in c]))
     ok = abs(len_change) < 0.05 and wr_ci["lo"] - 0.02 <= wr_c <= wr_ci["hi"] + 0.02
-    return {"verdict": "passed" if ok else "FAILED: harness is broken, fix before reporting anything", "length_change": len_change, "win_rate_control": wr_c, "win_rate_base_ci": wr_ci}
+    return {"verdict": "passed" if ok else "FAILED: harness is broken, fix before reporting anything", "length_change": len_change,
+            "win_rate_control": wr_c, "win_rate_base_ci": wr_ci, "paired_win_rate_diff": diff_ci(c, b), "paired_length_diff": diff_ci(c, b, "per_prompt_length")}
+
+
+# --------------------------------------------------------------------------- positive control
+def positive_control(rows: List[Dict], beta: float = 0.1) -> Dict:
+    """Gate (HANDOFF.md step 5): does DPO move the policy at all on well-specified labels?"""
+    b = baseline(rows, beta)
+    if not b:
+        return {"verdict": "inconclusive"}
+    W = per_prompt(b)
+    wr = cluster_paired_bootstrap(lambda a: a, [W]) if W is not None else {"mean": float(np.mean([r["win_rate"] for r in b]))}
+    R = per_prompt(b, "per_prompt_rstar_delta")
+    gain = cluster_paired_bootstrap(lambda a: a, [R]) if R is not None else None
+    ident = float(np.mean([r.get("frac_identical_to_ref", np.nan) for r in b]))
+    ok = wr.get("lo", 0) > 0.5 and (gain is None or gain.get("lo", 0) > 0)
+    return {"verdict": "passed" if ok else "FAILED: the policy does not improve on well-specified labels; tune lr/epochs here only",
+            "win_rate": wr, "rstar_gain": gain, "frac_identical_to_ref": ident, "n_seeds": len(b), "target": "win-rate CI above 0.5 (aim for >= 0.60)"}

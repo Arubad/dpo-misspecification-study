@@ -46,7 +46,7 @@ def bt_projection_one_prompt(pair_probs: Dict[Tuple[int, int], float], n_items: 
         np.add.at(grad, J, -g_d)
         return kl, grad
 
-    res = minimize(f, np.zeros(n_items), jac=True, method="L-BFGS-B", options={"maxiter": 500, "gtol": 1e-10})
+    res = minimize(f, np.zeros(n_items), jac=True, method="L-BFGS-B", options={"maxiter": 1000, "gtol": 1e-12, "ftol": 1e-15})
     return float(res.fun / len(pairs)), res.x
 
 
@@ -57,8 +57,15 @@ def epsilon_from_groups(groups: Sequence[Dict[Tuple[int, int], float]], n_items:
 
 
 def epsilon_for_cell(responses, annotator_cfg: Dict, max_prompts: int = 2000) -> Dict[str, float]:
-    """Compute epsilon on the cached training responses for one annotator configuration (exact p*, no label noise)."""
-    from ..prefgen.annotate import annotator_rewards, exact_pair_probs, mixture_weights
+    """Compute epsilon on the cached training responses for one annotator configuration.
+
+    Uses the exact label probabilities the cell trains on: the mixture, then the BT twin
+    if set, then flip noise (the control's distance used to be computed without its noise,
+    so it always printed 0).
+    """
+    from ..prefgen.annotate import annotator_rewards, apply_flip_noise, bt_twin_probs, exact_pair_probs, mixture_weights
+
+    eta = float(annotator_cfg.get("label_flip_eta", 0.0))
 
     df = responses[responses["split"] == "train"]
     groups: List[Dict[Tuple[int, int], float]] = []
@@ -70,7 +77,12 @@ def epsilon_for_cell(responses, annotator_cfg: Dict, max_prompts: int = 2000) ->
             continue
         g = g.sort_values("sample_idx")
         R = annotator_rewards(g["rstar_z"].values, g["f_z"].values, annotator_cfg)
-        groups.append(exact_pair_probs(R, g["n_tokens"].values.astype(float), gamma, w))
+        probs = exact_pair_probs(R, g["n_tokens"].values.astype(float), gamma, w)
+        if annotator_cfg.get("bt_twin"):
+            probs = bt_twin_probs(probs, len(g))
+        if eta:
+            probs = {k: apply_flip_noise(v, eta) for k, v in probs.items()}
+        groups.append(probs)
         K = len(g) if K is None else min(K, len(g))
         if len(groups) >= max_prompts:
             break

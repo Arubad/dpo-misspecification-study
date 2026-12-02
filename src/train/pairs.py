@@ -42,6 +42,8 @@ def build_pairs(responses: pd.DataFrame, annotator_cfg: Dict, seed: int, split: 
                     "rejected_id": int(l["row_id"]),
                     "len_w": int(w["n_tokens"]),
                     "len_l": int(l["n_tokens"]),
+                    "finished_w": bool(w.get("finished", True)),
+                    "finished_l": bool(l.get("finished", True)),
                     "ref_w": float(w["ref_logp"]),
                     "ref_l": float(l["ref_logp"]),
                     "p_exact": p["p_exact"],

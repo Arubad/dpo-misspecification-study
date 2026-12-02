@@ -22,9 +22,16 @@ Ten weeks, one project at a time, minimum-viable version first. Tick boxes as yo
 - [x] `src/train`: own DPO trainer on LoRA (dpo / rdpo / auxdpo / restricted capacity), fp32, checkpoints, config hash + commit tagging — written, not yet run on GPU
 - [x] `src/eval`: win-rate vs r*, length, KL, margin IQR, calibration, likelihood displacement; paired bootstrap — written, not yet run on GPU
 - [x] `src/analysis`: numerical ε (unit-tested), pre-registered tests, figures — written
-- [ ] `notebooks/00_smoke_test` passes on Kaggle (every code path, 24 prompts)
-- [ ] `notebooks/01_E1_E2_build_cache`: cache built; notebook shows 20 labelled pairs and the r* histogram; ε table printed
+- [x] Review fixes from `HANDOFF.md` (B1–B4, S1–S4, S6–S11) and 2026-12-02 amendments — done 2026-12-02, uncommitted pending owner review
+- [x] Smoke test passes locally (Apple M4, mps) — every cell type, AuxDPO, the hypothesis tests
+- [x] Tabular testbed (`src/tabular/`, `paper/notes/tabular_testbed.md`)
+- [ ] `notebooks/00_smoke_test` passes on a Kaggle CPU session (unit tests + every code path, 16 prompts)
+- [ ] `notebooks/01_pilot_cache` (CPU): 150-prompt cache report read; dial recalibration amendment decided by the owner (γ levels, reward_scale, axis_weight)
+- [ ] `notebooks/02_build_cache` (GPU): full cache and reference eval answers built
+- [ ] `notebooks/03_epsilon_and_cache_report` (CPU): ε table printed, 20 labelled pairs and the r* histogram shown, full cache report confirms the dials
+- [ ] **Positive control passes** (`04_positive_control`): win-rate CI above 0.5; lr/epochs frozen; per-run wall-clock recorded for the GPU budget
 - [ ] **Expected-to-fail control passes:** η = 0.1 cell shows no effect (logged)
+- [ ] H3 amendment decided (recoverable-gap denominator or distorted-projection cell; power) before E5 runs
 - [ ] Decide Qwen2.5-0.5B vs Qwen3-0.6B; log the decision
 
 ## Milestone 3 — Weeks 5–7: minimum-viable sweeps (~25 GPU-h)

@@ -17,6 +17,13 @@ minority mass > 0 is outside the BT family whenever lam != 0 (H2); its distance
 epsilon is computed numerically in analysis/epsilon.py.  Label-flip noise eta
 replaces p by eta + (1 - 2 eta) p: it is the control that should not matter.
 
+``bt_twin: true`` replaces the mixture's p* by its Bradley-Terry projection
+sigma(r_proj(y_i) - r_proj(y_j)), with r_proj the per-prompt minimiser that
+defines epsilon (analysis/epsilon.py).  The twin has the same population DPO
+target as the mixture for an expressive policy (DPO's loss is linear in p) but
+epsilon = 0, so mixture-minus-twin isolates the effect of leaving the BT family
+from the target shift (HANDOFF.md §6, H2).  Labels use the same uniforms.
+
 All probabilities below are *exact*; sampled labels are Bernoulli draws from
 them with the cell's seed, so every cell can also be analysed against the exact
 p* rather than only against its noisy labels.
@@ -69,6 +76,14 @@ def exact_pair_probs(rewards: np.ndarray, lengths: np.ndarray, gamma: float, wei
     return out
 
 
+def bt_twin_probs(probs: Dict[tuple, float], n_items: int) -> Dict[tuple, float]:
+    """The BT projection of ``probs`` (same keys)."""
+    from ..analysis.epsilon import bt_projection_one_prompt
+
+    _, r = bt_projection_one_prompt(probs, n_items)
+    return {(i, j): float(sigmoid(np.array(r[i] - r[j]))) for (i, j) in probs}
+
+
 def apply_flip_noise(p: float, eta: float) -> float:
     return eta + (1.0 - 2.0 * eta) * p
 
@@ -86,6 +101,8 @@ def annotate_prompt_group(group: List[Dict], cfg: Dict, rng: np.random.Generator
     gamma = float(cfg.get("gamma", 0.0))
     eta = float(cfg.get("label_flip_eta", 0.0))
     probs = exact_pair_probs(R, ln, gamma, w)
+    if cfg.get("bt_twin"):
+        probs = bt_twin_probs(probs, len(group))
     pairs = []
     for (i, j), p in probs.items():
         p_noisy = apply_flip_noise(p, eta)

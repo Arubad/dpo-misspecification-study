@@ -1,7 +1,13 @@
 """Minimal DPO trainer on a LoRA policy with cached reference log-probs.
 
-One call to ``train_cell(cfg)`` trains one cell end to end and returns the
-adapter directory.  Checkpoints are LoRA adapters only (never merged models).
+One call to ``train_cell(cfg)`` trains one cell end to end and returns a
+summary.  Checkpoints are LoRA adapters only (never merged models).
+
+AuxDPO (Gopalan, Ray Chowdhury, Banerjee, ICLR 2026, arXiv 2510.20413) follows
+the paper's large-model recipe (Appendix B.2), see ``auxdpo.py``.  The earlier
+version (plain L2 penalty, offsets in the LoRA optimiser group at the LoRA
+learning rate) is kept as ``auxdpo_variant: l2`` for ablation only: at lr 2e-5
+its offsets move < 0.01 logits in one epoch, so it is numerically DPO.
 """
 from __future__ import annotations
 
@@ -19,16 +25,23 @@ from ..common.config import run_dir
 from ..common.kaggle_env import resolve_dtype, torch_device
 from ..common.seed import derive_seed, seed_everything
 from ..prefgen.build import load_cache
-from ..prefgen.prompts import chat_format
-from .dataset import collate, encode_prompt_response, sequence_logprobs
+from .auxdpo import AuxOffsets, auxdpo_penalties, load_or_compute_sketch
+from .dataset import collate, encode_prompt_response, finished_flags, sequence_logprobs
 from .dpo_loss import compute_loss
 from .pairs import build_pairs, label_sanity
 
 
 def lora_targets(capacity: str) -> Dict:
-    """``full``: r16 on q/k/v/o.  ``restricted``: r2 on q/v only (policy-class-misspecification cell for H3)."""
+    """``full``: the config's LoRA (r16 on q/k/v/o).
+
+    ``restricted``: r2 on q/v only (policy-class-misspecification cell for H3, pre-registered).
+    ``last_block``: r4 on q/k/v/o of the last transformer block only; the constrained baseline
+    Gopalan et al. use.  Only for the manipulation check if ``restricted`` shows no gap.
+    """
     if capacity == "restricted":
         return {"r": 2, "alpha": 4, "dropout": 0.0, "target_modules": ["q_proj", "v_proj"]}
+    if capacity == "last_block":
+        return {"r": 4, "alpha": 8, "dropout": 0.0, "target_modules": ["q_proj", "k_proj", "v_proj", "o_proj"], "last_block_only": True}
     return {}
 
 
@@ -50,25 +63,13 @@ def load_policy(cfg: Dict, device, dtype, adapter: Optional[str] = None):
     else:
         l = dict(cfg["model"]["lora"])
         l.update(lora_targets(cfg["model"].get("capacity", "full")))
-        lcfg = LoraConfig(r=int(l["r"]), lora_alpha=int(l["alpha"]), lora_dropout=float(l["dropout"]), target_modules=list(l["target_modules"]), task_type="CAUSAL_LM")
+        kw = {}
+        if l.get("last_block_only"):
+            kw["layers_to_transform"] = [model.config.num_hidden_layers - 1]
+        lcfg = LoraConfig(r=int(l["r"]), lora_alpha=int(l["alpha"]), lora_dropout=float(l["dropout"]), target_modules=list(l["target_modules"]), task_type="CAUSAL_LM", **kw)
         model = get_peft_model(model, lcfg)
     model.to(device)
     return tok, model
-
-
-class AuxOffsets(torch.nn.Module):
-    """One free scalar per training response (AuxDPO), centred within each prompt's response group."""
-
-    def __init__(self, n_responses: int, group_ids: torch.Tensor):
-        super().__init__()
-        self.delta = torch.nn.Parameter(torch.zeros(n_responses))
-        self.register_buffer("group_ids", group_ids)
-        self.n_groups = int(group_ids.max().item()) + 1
-
-    def centred(self) -> torch.Tensor:
-        sums = torch.zeros(self.n_groups, device=self.delta.device).index_add(0, self.group_ids, self.delta)
-        counts = torch.zeros(self.n_groups, device=self.delta.device).index_add(0, self.group_ids, torch.ones_like(self.delta))
-        return self.delta - (sums / counts.clamp(min=1))[self.group_ids]
 
 
 def _lr_at(step: int, total: int, base: float, warmup: float, schedule: str) -> float:
@@ -103,29 +104,39 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
     tok, model = load_policy(cfg, device, dtype)
     system = cfg["data"].get("system_prompt")
     mp, ml = int(t["max_prompt_length"]), int(t["max_length"])
-    enc_w = [encode_prompt_response(tok, p, r, mp, ml, system) for p, r in zip(pairs["prompt_text"], pairs["chosen"])]
-    enc_l = [encode_prompt_response(tok, p, r, mp, ml, system) for p, r in zip(pairs["prompt_text"], pairs["rejected"])]
+    fw, fl = finished_flags(pairs, "finished_w"), finished_flags(pairs, "finished_l")
+    enc_w = [encode_prompt_response(tok, p, r, mp, ml, system, f) for p, r, f in zip(pairs["prompt_text"], pairs["chosen"], fw)]
+    enc_l = [encode_prompt_response(tok, p, r, mp, ml, system, f) for p, r, f in zip(pairs["prompt_text"], pairs["rejected"], fl)]
     ref_w = torch.tensor(pairs["ref_w"].values, dtype=torch.float32)
     ref_l = torch.tensor(pairs["ref_l"].values, dtype=torch.float32)
     len_w = torch.tensor(pairs["len_w"].values, dtype=torch.float32)
     len_l = torch.tensor(pairs["len_l"].values, dtype=torch.float32)
 
     algorithm = t["algorithm"]
-    params: List[torch.nn.Parameter] = [p for p in model.parameters() if p.requires_grad]
+    variant = t.get("auxdpo_variant", "paper")
+    lora_params: List[torch.nn.Parameter] = [p for p in model.parameters() if p.requires_grad]
+    param_groups = [{"params": lora_params, "lr": float(t["learning_rate"]), "name": "lora"}]
     aux: Optional[AuxOffsets] = None
+    sketch: Optional[torch.Tensor] = None
+    aux_diag: Dict = {}
     if algorithm == "auxdpo":
-        gid = torch.tensor(responses["prompt_idx"].values, dtype=torch.long)
-        gid = torch.unique(gid, return_inverse=True)[1]
-        aux = AuxOffsets(len(responses), gid).to(device)
-        params = params + [aux.delta]
-    opt = torch.optim.AdamW(params, lr=float(t["learning_rate"]), weight_decay=float(t.get("weight_decay", 0.0)))
+        aux = AuxOffsets(len(responses), cap=float(t.get("auxdpo_cap", 1.0)) if variant == "paper" else 0.0).to(device)
+        if variant == "paper":
+            # A_{theta0}: per-response gradients of log pi at the LoRA initialisation, sketched once
+            sketch, aux_diag = load_or_compute_sketch(cfg, model, tok, responses, pairs, device)
+            sketch = sketch.to(device)
+            param_groups.append({"params": [aux.raw], "lr": float(t.get("auxdpo_lr", 5e-3)), "name": "aux", "fixed_lr": True})
+        else:
+            param_groups[0]["params"] = lora_params + [aux.raw]  # ablation: the old behaviour
+    opt = torch.optim.AdamW(param_groups, lr=float(t["learning_rate"]), weight_decay=float(t.get("weight_decay", 0.0)))
+    all_params = [p for g in param_groups for p in g["params"]]
 
     bs = int(t["per_device_batch_size"])
     accum = int(t["gradient_accumulation_steps"])
     epochs = int(t.get("epochs", 1))
     steps_per_epoch = math.ceil(len(pairs) / (bs * accum))
     total_steps = steps_per_epoch * epochs
-    use_amp = dtype == torch.float16
+    use_amp = dtype == torch.float16 and device.type == "cuda"
     try:
         scaler = torch.amp.GradScaler("cuda", enabled=use_amp)
     except (AttributeError, TypeError):  # older torch
@@ -133,18 +144,47 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
     ckpt_every = int(t.get("checkpoint_every_steps", 0) or 0)
 
     history: List[Dict] = []
+    window: List[Dict[str, float]] = []  # one record per micro-batch; averaged per optimiser step (S8)
     model.train()
     step = 0
     micro = 0
     t0 = time.time()
     order_rng = np.random.default_rng(derive_seed(seed, "order"))
+
+    def optimiser_step(final: bool = False) -> None:
+        nonlocal step, window
+        lr = _lr_at(min(step, total_steps - 1), total_steps, float(t["learning_rate"]), float(t.get("warmup_ratio", 0.05)), t.get("lr_schedule", "cosine"))
+        for g in opt.param_groups:
+            if not g.get("fixed_lr"):
+                g["lr"] = lr
+        scaler.unscale_(opt)
+        torch.nn.utils.clip_grad_norm_(lora_params, float(t.get("max_grad_norm", 1.0)))
+        scaler.step(opt)
+        scaler.update()
+        opt.zero_grad(set_to_none=True)
+        step += 1
+        rec = {"step": step, "lr": lr, "elapsed_s": time.time() - t0, "n_micro": len(window)}
+        for k in window[0].keys():
+            rec[k] = float(np.mean([w[k] for w in window]))
+        if aux is not None:
+            d = aux.value().detach()
+            rec.update(aux_abs_mean=float(d.abs().mean()), aux_abs_max=float(d.abs().max()))
+        history.append(rec)
+        window = []
+        if step % 10 == 0 or step == 1 or final:
+            print(json.dumps(rec))
+        if not math.isfinite(rec["loss"]):
+            raise RuntimeError("non-finite loss: switch dtype to float32 (T4 has no bf16; fp16 Qwen can overflow)")
+        if ckpt_every and step % ckpt_every == 0:
+            model.save_pretrained(os.path.join(out_dir, f"ckpt_step{step:05d}"))
+
     for ep in range(epochs):
         order = order_rng.permutation(len(pairs))
         for s in range(0, len(order), bs):
             idx = order[s : s + bs]
             bw = collate([enc_w[i] for i in idx], tok.pad_token_id, device)
             bl = collate([enc_l[i] for i in idx], tok.pad_token_id, device)
-            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=use_amp):
+            with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
                 lp_w = sequence_logprobs(model, bw)
                 lp_l = sequence_logprobs(model, bl)
             idx_t = torch.tensor(idx)
@@ -152,44 +192,31 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
                 logp_w=lp_w, logp_l=lp_l, ref_w=ref_w[idx_t].to(device), ref_l=ref_l[idx_t].to(device), beta=float(t["beta"]),
                 len_w=len_w[idx_t].to(device), len_l=len_l[idx_t].to(device), alpha=float(t.get("rdpo_alpha", 0.0)),
             )
+            extra = {}
             if aux is not None:
-                d = aux.centred()
+                d = aux.value()
                 cw = torch.tensor(pairs["chosen_id"].values[idx], device=device)
                 cl = torch.tensor(pairs["rejected_id"].values[idx], device=device)
-                kw.update(delta_w=d[cw], delta_l=d[cl], delta_all=aux.delta, lam=float(t.get("auxdpo_lambda", 0.1)))
+                kw.update(delta_w=d[cw], delta_l=d[cl])
+                if variant == "paper":
+                    pen = auxdpo_penalties(d, sketch, cw, cl, float(t.get("auxdpo_lambda_null", 1.0)), float(t.get("auxdpo_lambda_amp", 0.01)))
+                    kw.update(aux_penalty=pen["penalty"])
+                    extra = {"aux_null": float(pen["null"].item()), "aux_amp": float(pen["amp"].item())}
+                else:
+                    kw.update(delta_all=aux.value(), lam=float(t.get("auxdpo_lambda", 0.1)))
             res = compute_loss(algorithm, **kw)
             loss = res["loss"] / accum
             scaler.scale(loss).backward()
+            window.append({"loss": float(res["loss"].item()), "margin": float(res["margin_mean"].item()), "reward_acc": float(res["reward_acc"].item()), **extra})
             micro += 1
             if micro % accum == 0:
-                lr = _lr_at(step, total_steps, float(t["learning_rate"]), float(t.get("warmup_ratio", 0.05)), t.get("lr_schedule", "cosine"))
-                for g in opt.param_groups:
-                    g["lr"] = lr
-                scaler.unscale_(opt)
-                torch.nn.utils.clip_grad_norm_(params, float(t.get("max_grad_norm", 1.0)))
-                scaler.step(opt)
-                scaler.update()
-                opt.zero_grad(set_to_none=True)
-                step += 1
-                rec = {"step": step, "loss": float(res["loss"].item()), "margin": float(res["margin_mean"].item()), "reward_acc": float(res["reward_acc"].item()), "lr": lr, "elapsed_s": time.time() - t0}
-                history.append(rec)
-                if step % 10 == 0 or step == 1:
-                    print(json.dumps(rec))
-                if not math.isfinite(rec["loss"]):
-                    raise RuntimeError("non-finite loss: switch dtype to float32 (T4 has no bf16; fp16 Qwen can overflow)")
-                if ckpt_every and step % ckpt_every == 0:
-                    model.save_pretrained(os.path.join(out_dir, f"ckpt_step{step:05d}"))
+                optimiser_step()
     if micro % accum != 0:  # flush the last partial accumulation window
-        scaler.unscale_(opt)
-        torch.nn.utils.clip_grad_norm_(params, float(t.get("max_grad_norm", 1.0)))
-        scaler.step(opt)
-        scaler.update()
-        opt.zero_grad(set_to_none=True)
-        step += 1
+        optimiser_step(final=True)
     adapter_dir = os.path.join(out_dir, "adapter")
     model.save_pretrained(adapter_dir)
     if aux is not None:
-        torch.save(aux.delta.detach().cpu(), os.path.join(out_dir, "aux_delta.pt"))
+        torch.save(aux.value().detach().cpu(), os.path.join(out_dir, "aux_delta.pt"))
     pd.DataFrame(history).to_csv(os.path.join(out_dir, "train_history.csv"), index=False)
 
     # ---- likelihood displacement (Razin et al.): did log pi(y_w) go *down* during training?
@@ -199,11 +226,17 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
         "steps": step,
         "final_loss": history[-1]["loss"] if history else float("nan"),
         "final_reward_acc": history[-1]["reward_acc"] if history else float("nan"),
+        "last10_reward_acc": float(np.mean([h["reward_acc"] for h in history[-10:]])) if history else float("nan"),
         "train_gpu_hours": (time.time() - t0) / 3600.0,
+        "device": str(device),
         "adapter": adapter_dir,
         **{f"label_{k}": v for k, v in sanity.items()},
         **disp,
     }
+    if aux is not None:
+        d = aux.value().detach().cpu()
+        used = torch.tensor(np.unique(np.r_[pairs["chosen_id"].values, pairs["rejected_id"].values]))
+        summary.update({"aux_variant": variant, "aux_abs_mean_used": float(d[used].abs().mean()), "aux_abs_max": float(d.abs().max()), **{f"aux_{k}": v for k, v in aux_diag.items()}})
     with open(os.path.join(out_dir, "train_summary.json"), "w") as f:
         json.dump(summary, f, indent=2)
     return summary
@@ -213,7 +246,8 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
 def likelihood_displacement(model, tok, pairs: pd.DataFrame, ref_w: torch.Tensor, mp: int, ml: int, device, n: int = 256, system: str | None = None) -> Dict[str, float]:
     model.eval()
     sub = pairs.iloc[:n]
-    enc = [encode_prompt_response(tok, p, r, mp, ml, system) for p, r in zip(sub["prompt_text"], sub["chosen"])]
+    fw = finished_flags(sub, "finished_w")
+    enc = [encode_prompt_response(tok, p, r, mp, ml, system, f) for p, r, f in zip(sub["prompt_text"], sub["chosen"], fw)]
     lps = []
     for s in range(0, len(enc), 4):
         b = collate(enc[s : s + 4], tok.pad_token_id, device)
