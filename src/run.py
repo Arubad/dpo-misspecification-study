@@ -10,6 +10,7 @@
   python -m src.run cache-report --config configs/cache_0p5b.yaml            # dial calibration report (HANDOFF.md step 3)
   python -m src.run log-sync [--results results]                              # rebuild EXPERIMENT_LOG.md entries from downloaded results
   python -m src.run tabular  [--out results/tabular]                          # CPU tabular testbed (HANDOFF.md §7)
+  python -m src.run grad-diagnostic [--adapter auto]                           # Theorem A at a trained checkpoint (CPU)
   python -m src.run smoke                                                      # tiny CPU/GPU end-to-end check
 
   sweep also takes --shard i/n (run every n-th cell starting at i) to use both T4s of a Kaggle session.
@@ -173,6 +174,22 @@ def cmd_log_sync(args):
     print("added", sync_log_from_results(args.results or results_root()), "entries to EXPERIMENT_LOG.md")
 
 
+def cmd_grad_diagnostic(args):
+    """Theorem A check at a trained checkpoint (CPU is fine): mixture vs BT-twin gradients per loss."""
+    import glob
+
+    from .analysis.grad_diagnostic import run_diagnostic
+
+    adapter = args.adapter
+    if adapter == "auto":  # the first well-specified baseline seed found
+        found = sorted(glob.glob(os.path.join(results_root(), "E_base_wellspecified", "*", "adapter")))
+        if not found:
+            raise SystemExit("no E_base_wellspecified adapter under " + results_root())
+        adapter = found[0]
+    out = os.path.join(results_root(), "diagnostics", f"grad_diagnostic_m{args.minority_mass}.json")
+    run_diagnostic(load_yaml(args.config), adapter, n_prompts=int(args.n_prompts), minority_mass=float(args.minority_mass), out_path=out)
+
+
 def cmd_tabular(args):
     from .tabular.experiments import run_all
 
@@ -199,6 +216,7 @@ def main(argv=None):
     s = sub.add_parser("cache-report"); s.add_argument("--config", required=True); s.add_argument("--max-prompts", default=2000); s.set_defaults(fn=cmd_cache_report)
     s = sub.add_parser("prepare-eval"); s.add_argument("--config", required=True); s.set_defaults(fn=cmd_prepare_eval)
     s = sub.add_parser("log-sync"); s.add_argument("--results", default=None); s.set_defaults(fn=cmd_log_sync)
+    s = sub.add_parser("grad-diagnostic"); s.add_argument("--config", default="configs/epsilon_sweep_0p5b.yaml"); s.add_argument("--adapter", default="auto"); s.add_argument("--n-prompts", default=100); s.add_argument("--minority-mass", default=0.5); s.set_defaults(fn=cmd_grad_diagnostic)
     s = sub.add_parser("tabular"); s.add_argument("--out", default=os.path.join("results", "tabular")); s.set_defaults(fn=cmd_tabular)
     s = sub.add_parser("analyze"); s.add_argument("--results", default=None); s.set_defaults(fn=cmd_analyze)
     s = sub.add_parser("smoke"); s.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct"); s.set_defaults(fn=cmd_smoke)
