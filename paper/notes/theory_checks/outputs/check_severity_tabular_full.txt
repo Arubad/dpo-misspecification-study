@@ -1,0 +1,22 @@
+world: full {'sd_r': 0.54, 'sd_f': 0.57, 'rho_rf': 0.11, 'len_sd': 44.0}
+baseline {'eps': -0.0, 'pred_deficit': 0.0, 'pred_deficit_opt': 0.0, 'borda_tilt': -0.00412, 'gain_near': 0.0454, 'kl_near': 0.00817, 'gain_opt': 0.56199, 'kl_opt': 1.50055, 'gain_sgd': 0.55696, 'gain_sgd_sd': 0.00036, 'tilt_sgd': 0.03385}
+eta0.1 {'eps': 0.00047, 'pred_deficit': -0.0, 'pred_deficit_opt': 0.00483, 'borda_tilt': -0.00412, 'gain_near': 0.04536, 'kl_near': 0.00812, 'gain_opt': 0.55698, 'kl_opt': 1.4155, 'gain_sgd': 0.5503, 'gain_sgd_sd': 0.00115, 'tilt_sgd': 0.03287}
+m0.2 {'eps': 0.0002, 'pred_deficit': 0.013, 'pred_deficit_opt': 0.01455, 'borda_tilt': 0.15885, 'gain_near': 0.04474, 'kl_near': 0.00817, 'gain_opt': 0.55401, 'kl_opt': 1.48759, 'gain_sgd': 0.54692, 'gain_sgd_sd': 0.00237, 'tilt_sgd': 0.18194}
+m0.5 {'eps': 0.00063, 'pred_deficit': 0.0846, 'pred_deficit_opt': 0.07916, 'borda_tilt': 0.43439, 'gain_near': 0.04125, 'kl_near': 0.00819, 'gain_opt': 0.50925, 'kl_opt': 1.49298, 'gain_sgd': 0.50309, 'gain_sgd_sd': 0.00302, 'tilt_sgd': 0.47574}
+m0.5_twin {'eps': -0.0, 'pred_deficit': 0.0846, 'pred_deficit_opt': 0.07916, 'borda_tilt': 0.43439, 'gain_near': 0.04125, 'kl_near': 0.00819, 'gain_opt': 0.50925, 'kl_opt': 1.49298, 'gain_sgd': 0.50358, 'gain_sgd_sd': 0.00271, 'tilt_sgd': 0.47358}
+m0.8 {'eps': 0.00053, 'pred_deficit': 0.19575, 'pred_deficit_opt': 0.17753, 'borda_tilt': 0.75548, 'gain_near': 0.03602, 'kl_near': 0.00829, 'gain_opt': 0.44878, 'kl_opt': 1.53335, 'gain_sgd': 0.44826, 'gain_sgd_sd': 0.00365, 'tilt_sgd': 0.76554}
+K3_m0.5 {'eps': 0.00128, 'pred_deficit': 0.0007, 'pred_deficit_opt': 0.00862, 'borda_tilt': -0.02157, 'gain_near': 0.04538, 'kl_near': 0.0081, 'gain_opt': 0.55779, 'kl_opt': 1.4485, 'gain_sgd': 0.55566, 'gain_sgd_sd': 0.00049, 'tilt_sgd': 0.00714}
+m1.0 {'eps': -0.0, 'pred_deficit': 0.2758, 'pred_deficit_opt': 0.26316, 'borda_tilt': 1.00074, 'gain_near': 0.03279, 'kl_near': 0.00832, 'gain_opt': 0.4144, 'kl_opt': 1.55663, 'gain_sgd': 0.41175, 'gain_sgd_sd': 0.00358, 'tilt_sgd': 0.96573}
+
+cell             eps    pred loss_near  loss_opt  loss_sgd  tilt_B tilt_sgd
+eta0.1      4.75e-04 -0.0000    0.0011    0.0089    0.0120  -0.004    0.033
+m0.2        1.96e-04  0.0130    0.0146    0.0142    0.0180   0.159    0.182
+m0.5        6.26e-04  0.0846    0.0915    0.0938    0.0967   0.434    0.476
+m0.5_twin  -5.24e-18  0.0846    0.0915    0.0938    0.0958   0.434    0.474
+m0.8        5.31e-04  0.1958    0.2067    0.2014    0.1952   0.755    0.766
+K3_m0.5     1.28e-03  0.0007    0.0004    0.0075    0.0023  -0.022    0.007
+m1.0       -1.13e-17  0.2758    0.2777    0.2626    0.2607   1.001    0.966
+near spearman(loss, pred_deficit) = 0.929  spearman(loss, eps) = -0.464
+opt spearman(loss, pred_deficit) = 0.964  spearman(loss, eps) = -0.607
+sgd spearman(loss, pred_deficit) = 0.929  spearman(loss, eps) = -0.464
+baseline sgd gain SE / gain: 0.0006  kl near/opt/sgd-free: 0.0082 1.501

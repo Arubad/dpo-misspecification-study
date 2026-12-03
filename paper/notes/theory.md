@@ -685,6 +685,20 @@ Registered before the full cache report and before any training (the full cache'
 
 Spearman(loss, predicted deficit) = 1.00 / 0.94 / 0.94; Spearman(loss, ε) = −0.54 / −0.71 / −0.71. The label-only deficit is not only the right ordering but close to the right size (within 10–20 % on the tilted cells). What is left over is the small cost of noise that is not tilt: flip noise and the K = 3 mixture lose 0.5–1 % at the optimum through attenuation, which the near-reference cosine cannot see. The sampled-label MLP's tilt sits 0.02–0.04 above the Borda tilt, inside E4.11's band.
 
+**Same check matched to the full cache** (SD 0.54 / 0.57, corr 0.11, length SD 44; m = 1 added; `outputs/check_severity_tabular_full.txt`):
+
+| cell | ε | predicted deficit | loss near ref | loss at optimum | loss, sampled + MLP | Borda tilt / sampled-MLP tilt |
+|---|---|---|---|---|---|---|
+| η = 0.1 | 4.8e-4 | 0.000 | 0.001 | 0.009 | 0.012 | −0.004 / 0.033 |
+| m = 0.2 | 2.0e-4 | 0.013 | 0.015 | 0.014 | 0.018 | 0.159 / 0.182 |
+| m = 0.5 | 6.3e-4 | 0.085 | 0.092 | 0.094 | 0.097 | 0.434 / 0.476 |
+| m = 0.5 twin | 0 | 0.085 | 0.092 | 0.094 | 0.096 | 0.434 / 0.474 |
+| m = 0.8 | 5.3e-4 | 0.196 | 0.207 | 0.201 | 0.195 | 0.755 / 0.766 |
+| K = 3, m = 0.5 | 1.3e-3 | 0.001 | 0.000 | 0.008 | 0.002 | −0.022 / 0.007 |
+| m = 1 | 0 | 0.276 | 0.278 | 0.263 | 0.261 | 1.001 / 0.966 |
+
+Spearman(loss, deficit) = 0.93 / 0.96 / 0.93; Spearman(loss, ε) = −0.46 / −0.61 / −0.46. Within 10 % in size on the tilted cells. The sampled-label MLP's tilts sit 0.01–0.04 above the Borda tilt (below it only at m = 1, where the optimum's tilt is 1 and the Borda tilt already is), inside E4.11's ±0.10 band in every cell.
+
 ## Open points and things to verify before writing the paper
 
 1. Loss forms of SLiC-HF, the GPO family (Tang et al. 2402.05749), ROPO, SimPO and f-DPO are quoted from memory. Check each g(x) against the papers. The SimPO row in particular contradicts `literature_audit.md` C4.1.

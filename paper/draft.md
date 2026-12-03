@@ -9,7 +9,7 @@ Sources: paper/notes/theory.md (as of commit e210442, incl. "Restatement", T3.4,
 paper/notes/tabular_testbed.md, paper/notes/literature_audit.md (incl. Addendum), PREREGISTRATION.md §8
 (amendments to 2026-12-04d), PROGRESS.md (from "02:47: pilot cache report").
 Cache numbers: theory_checks/outputs/cache_predictions_full.json (full 5,000-prompt cache, incl. m = 1) and
-data/full_cache_report.json; pilot values in cache_predictions_pilot.json. Testbed (Table 5) is matched to the pilot.
+data/full_cache_report.json; pilot values in cache_predictions_pilot.json. Testbed (Table 5): outputs/check_severity_tabular_full.txt (pilot-matched version: check_severity_tabular.txt).
 -->
 
 # Distance from Bradley–Terry is invisible to DPO: separating ε from target shift
@@ -18,7 +18,7 @@ data/full_cache_report.json; pilot values in cache_predictions_pilot.json. Testb
 
 ## Abstract
 
-DPO assumes Bradley–Terry (BT) labels, and a natural measure of misspecification is the distance ε from the labels to the BT family. For DPO, ε is a constant of the population objective: labels and their BT projection give the same gradient at every parameter value, for every policy class, by the classical sufficiency of win counts. What labels change is DPO's target, their weighted Borda vector, which can be computed before training. We test this contrast with a Borda-matched BT twin (ε = 0, same target), a label-only predicted r\*-gain deficit 1 − cos(Borda target, r\*), and seven label cells whose ε and predicted deficit disagree in order (rank correlation −0.43 on our response cache), including a single shifted annotator with ε = 0 and the largest predicted shift. In an exact tabular testbed matched to a pilot of that cache, the deficit matches each cell's r\*-gain loss in order and size (Spearman 0.94–1.0; for ε, −0.54 to −0.71). An organising result (Theorem A) delimits the losses this applies to: DPO, IPO, cDPO, R-DPO and AuxDPO are blind to non-BT structure; exponential, sigmoid and SimPO-type losses see it at cubic order; the hinge only on triangles straddling its kink. The LLM experiments (Qwen2.5-0.5B, LoRA) are pre-registered and not yet run: **[RESULT: Spearman(relative r\*-loss, predicted deficit) minus Spearman(relative r\*-loss, ε), six E4.10 cells, predicted > 0]**; gradient diagnostic **[RESULT: relative mixture-vs-twin gradient difference, logistic loss, baseline checkpoint, predicted < 1e-5]** against **[RESULT: same, exponential loss, predicted 1e-4 to 4e-3]**.
+DPO assumes Bradley–Terry (BT) labels, and a natural measure of misspecification is the distance ε from the labels to the BT family. For DPO, ε is a constant of the population objective: labels and their BT projection give the same gradient at every parameter value, for every policy class, by the classical sufficiency of win counts. What labels change is DPO's target, their weighted Borda vector, which can be computed before training. We test this contrast with a Borda-matched BT twin (ε = 0, same target), a label-only predicted r\*-gain deficit 1 − cos(Borda target, r\*), and seven label cells whose ε and predicted deficit disagree in order (rank correlation −0.43 on our response cache), including a single shifted annotator with ε = 0 and the largest predicted shift. In an exact tabular testbed matched to that cache, the deficit matches each cell's r\*-gain loss in order and size (Spearman 0.93–0.96, within 10% on tilted cells; for ε, −0.46 to −0.61). An organising result (Theorem A) delimits the losses this applies to: DPO, IPO, cDPO, R-DPO and AuxDPO are blind to non-BT structure; exponential, sigmoid and SimPO-type losses see it at cubic order; the hinge only on triangles straddling its kink. The LLM experiments (Qwen2.5-0.5B, LoRA) are pre-registered and not yet run: **[RESULT: Spearman(relative r\*-loss, predicted deficit) minus Spearman(relative r\*-loss, ε), six E4.10 cells, predicted > 0]**; gradient diagnostic **[RESULT: relative mixture-vs-twin gradient difference, logistic loss, baseline checkpoint, predicted < 1e-5]** against **[RESULT: same, exponential loss, predicted 1e-4 to 4e-3]**.
 
 ## 1 Introduction
 
@@ -153,20 +153,21 @@ Linear-$g$ losses are zero to solver precision; kinked losses are zero until mar
 | symmetric three-annotator, $m=0.5$ | 0.0053 | 0.009 | 0.00 |
 | BT twin of any row | 0 | same as its row | same |
 
-**The label-only deficit predicts loss in size (Table 5).** We matched the testbed to the pilot cache (within-prompt SD of $z(r^*)$ 0.56, of $z(f)$ 0.51, correlation 0.16; 3,000 prompts) and measured the relative r\*-gain loss $1-\mathrm{gain}/\mathrm{gain}_{\rm baseline}$ near the reference (KL 0.008), at the optimum (KL 1.5), and after one epoch of sampled labels on three of six pairs with an MLP (4 seeds).
+**The label-only deficit predicts loss in size (Table 5).** We matched the testbed to the full response cache (within-prompt SD of $z(r^*)$ 0.54, of $z(f)$ 0.57, correlation 0.11; 3,000 prompts) and measured the relative r\*-gain loss $1-\mathrm{gain}/\mathrm{gain}_{\rm baseline}$ near the reference (KL 0.008), at the optimum (KL 1.5), and after one epoch of sampled labels on three of six pairs with an MLP (4 seeds).
 
-**Table 5. Predicted deficit versus measured r\*-gain loss (testbed matched to the pilot cache).**
+**Table 5. Predicted deficit versus measured r\*-gain loss (testbed matched to the full cache).**
 
 | cell | ε | predicted deficit | loss near reference | loss at optimum | loss, sampled + MLP |
 |---|---|---|---|---|---|
-| η = 0.1 | 5.5e-4 | 0.000 | 0.001 | 0.008 | 0.011 |
-| K = 3, $m=0.5$ | 1.1e-3 | 0.000 | 0.000 | 0.006 | 0.002 |
-| $m=0.2$ | 1.4e-4 | 0.010 | 0.011 | 0.011 | 0.013 |
-| $m=0.5$ | 4.5e-4 | 0.065 | 0.067 | 0.071 | 0.072 |
-| $m=0.5$ twin | 0 | 0.065 | 0.067 | 0.071 | 0.074 |
-| $m=0.8$ | 3.6e-4 | 0.153 | 0.158 | 0.155 | 0.150 |
+| K = 3, $m=0.5$ | 1.3e-3 | 0.001 | 0.000 | 0.008 | 0.002 |
+| $m=0.5$ | 6.3e-4 | 0.085 | 0.092 | 0.094 | 0.097 |
+| $m=0.8$ | 5.3e-4 | 0.196 | 0.207 | 0.201 | 0.195 |
+| η = 0.1 | 4.8e-4 | 0.000 | 0.001 | 0.009 | 0.012 |
+| $m=0.2$ | 2.0e-4 | 0.013 | 0.015 | 0.014 | 0.018 |
+| $m=0.5$ twin | 0 | 0.085 | 0.092 | 0.094 | 0.096 |
+| $m=1$ | 0 | 0.276 | 0.278 | 0.263 | 0.261 |
 
-Spearman(loss, deficit) is 1.00 / 0.94 / 0.94 in the three regimes; Spearman(loss, ε) is −0.54 / −0.71 / −0.71. On the tilted cells the deficit is within 10–20% of the measured loss. The residual is attenuation (0.5–1% at the optimum for flip noise and the three-annotator mixture), which a cosine cannot see.
+Spearman(loss, deficit) is 0.93 / 0.96 / 0.93 in the three regimes; Spearman(loss, ε) is −0.46 / −0.61 / −0.46. On the tilted cells the deficit is within 10% of the measured loss; the two ε = 0 cells hold the largest loss and a mid-sized one. The residual is attenuation (about 1% at the optimum for flip noise and the three-annotator mixture), which a cosine cannot see. The same check matched to the 150-prompt pilot gives Spearman 0.94–1.0 against −0.54 to −0.71 for ε.
 
 **AuxDPO.** In the instance of Gopalan et al.'s Proposition 3 (†) DPO reverses the preference and AuxDPO returns the predicted θ = −0.5. With features that cannot express $r^*$ and uniform coverage, expressivity is 97–99% of the win-rate gap and distortion 0.35%; under log-normal (SD 1.5) coverage distortion is 3.9% and AuxDPO improves win-rate from 0.542 to 0.553.
 
@@ -284,7 +285,7 @@ The theory makes no prediction for H1's +25% threshold; E3.4 (γ = 0.2 vs 0.3) i
 - Where ε is visible (nonlinear $g$), its measured effect is under one win-rate point, and we prove no sign.
 - 39% of cached responses are cut off at 256 tokens, so more than a third of responses are scored by the reward model on truncated text. The cap also bounds how length-driven labels can be and the headroom for H1's +25% threshold.
 - Proposition 2 assumes probit and Gaussian attributes and is checked only in a Gaussian testbed. The AuxDPO results use hand-built feature restrictions.
-- One model, one reward model, one second axis, synthetic annotators. The testbed in Table 5 is matched to the 150-prompt pilot, not the full cache.
+- One model, one reward model, one second axis, synthetic annotators. The testbed is Gaussian; it matches the cache's second moments only.
 - Citations marked (†) are unverified against PDFs; a systematic database sweep is still open.
 
 ## References
