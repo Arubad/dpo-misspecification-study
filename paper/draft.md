@@ -8,8 +8,8 @@ Conventions used in this file:
 Sources: paper/notes/theory.md (as of commit e210442, incl. "Restatement", T3.4, "Label-only target geometry"),
 paper/notes/tabular_testbed.md, paper/notes/literature_audit.md (incl. Addendum), PREREGISTRATION.md §8
 (amendments to 2026-12-04d), PROGRESS.md (from "02:47: pilot cache report").
-Pilot-cache numbers: theory_checks/outputs/cache_predictions_pilot.json. The m = 1 row (ε = 0, tilt 0.82 / 1.00,
-deficit 0.19) was computed with check_cache_predictions.py plus an m = 1 cell; it is not yet in that JSON.
+Cache numbers: theory_checks/outputs/cache_predictions_full.json (full 5,000-prompt cache, incl. m = 1) and
+data/full_cache_report.json; pilot values in cache_predictions_pilot.json. Testbed (Table 5) is matched to the pilot.
 -->
 
 # Distance from Bradley–Terry is invisible to DPO: separating ε from target shift
@@ -18,7 +18,7 @@ deficit 0.19) was computed with check_cache_predictions.py plus an m = 1 cell; i
 
 ## Abstract
 
-DPO assumes Bradley–Terry (BT) labels, and a natural measure of misspecification is the distance ε from the labels to the BT family. For DPO, ε is a constant of the population objective: labels and their BT projection give the same gradient at every parameter value, for every policy class, by the classical sufficiency of win counts. What labels change is DPO's target, their weighted Borda vector, which can be computed before training. We test this contrast with a Borda-matched BT twin (ε = 0, same target), a label-only predicted r\*-gain deficit 1 − cos(Borda target, r\*), and seven label cells in which ε and the deficit are anti-ordered, including a single shifted annotator with ε = 0 and the largest predicted shift. In an exact tabular testbed matched to our response cache, the deficit matches each cell's r\*-gain loss in order and size (Spearman 0.94–1.0; for ε, −0.54 to −0.71). An organising result (Theorem A) delimits the losses this applies to: DPO, IPO, cDPO, R-DPO and AuxDPO are blind to non-BT structure; exponential, sigmoid and SimPO-type losses see it at cubic order; the hinge only on triangles straddling its kink. The LLM experiments (Qwen2.5-0.5B, LoRA) are pre-registered and not yet run: **[RESULT: Spearman(relative r\*-loss, predicted deficit) minus Spearman(relative r\*-loss, ε), six E4.10 cells, predicted > 0]**; gradient diagnostic **[RESULT: relative mixture-vs-twin gradient difference, logistic loss, baseline checkpoint, predicted < 1e-5]** against **[RESULT: same, exponential loss, predicted 1e-4 to 4e-3]**.
+DPO assumes Bradley–Terry (BT) labels, and a natural measure of misspecification is the distance ε from the labels to the BT family. For DPO, ε is a constant of the population objective: labels and their BT projection give the same gradient at every parameter value, for every policy class, by the classical sufficiency of win counts. What labels change is DPO's target, their weighted Borda vector, which can be computed before training. We test this contrast with a Borda-matched BT twin (ε = 0, same target), a label-only predicted r\*-gain deficit 1 − cos(Borda target, r\*), and seven label cells whose ε and predicted deficit disagree in order (rank correlation −0.43 on our response cache), including a single shifted annotator with ε = 0 and the largest predicted shift. In an exact tabular testbed matched to a pilot of that cache, the deficit matches each cell's r\*-gain loss in order and size (Spearman 0.94–1.0; for ε, −0.54 to −0.71). An organising result (Theorem A) delimits the losses this applies to: DPO, IPO, cDPO, R-DPO and AuxDPO are blind to non-BT structure; exponential, sigmoid and SimPO-type losses see it at cubic order; the hinge only on triangles straddling its kink. The LLM experiments (Qwen2.5-0.5B, LoRA) are pre-registered and not yet run: **[RESULT: Spearman(relative r\*-loss, predicted deficit) minus Spearman(relative r\*-loss, ε), six E4.10 cells, predicted > 0]**; gradient diagnostic **[RESULT: relative mixture-vs-twin gradient difference, logistic loss, baseline checkpoint, predicted < 1e-5]** against **[RESULT: same, exponential loss, predicted 1e-4 to 4e-3]**.
 
 ## 1 Introduction
 
@@ -30,7 +30,7 @@ But for DPO, ε is a constant of the population objective at every parameter val
 
 **Contributions.**
 
-1. *An ε-versus-target-shift test:* the Borda-matched BT twin (same target, ε = 0); a label-only predicted r\*-gain deficit, 1 − cos(Borda target, r\*), computed on the response cache before training; and seven label cells in which ε and the deficit are anti-ordered, including $m=1$ with ε = 0 and the largest predicted shift. In a testbed matched to the cache, the deficit predicts each cell's r\*-gain loss in order and size; ε does not.
+1. *An ε-versus-target-shift test:* the Borda-matched BT twin (same target, ε = 0); a label-only predicted r\*-gain deficit, 1 − cos(Borda target, r\*), computed on the response cache before training; and seven label cells whose ε and deficit disagree in order, including $m=1$ with ε = 0 and the largest predicted shift. In a testbed matched to the cache, the deficit predicts each cell's r\*-gain loss in order and size; ε does not.
 2. *An organising result (Theorem A)* on which pairwise losses are blind to non-BT structure. The likelihood case is classical (Bühlmann and Huber, 1963 ‡) and the second-order version is implicit in GPO (Tang et al., 2024 ‡); ours are the extension to non-likelihood surrogates and arbitrary policy classes, the cycle condition, the cubic-order sensitivity and a catalogue.
 3. *Smaller results:* the target's tilt in closed form in the minority mass $m$, and what AuxDPO (Gopalan et al., 2025) can recover.
 
@@ -104,7 +104,7 @@ $$\mathrm{tilt}_B(m)=\frac{m\lambda}{(1-m)\,D_2/D_1+m},\qquad \frac{\mathrm{coef
 
 The Borda tilt is below the naive $m\lambda$ and convex in $m$; the optimum tilt is concave; the two are within 0.03 for $m\le 0.5$. At the optimum with small β the loss is Huber-shaped in τ, through swaps of the top two responses: a smoothed kink in a rank statistic, not a threshold in ε.
 
-**ε as a function of m.** $\varepsilon(0)=\varepsilon(1)=0$, $\varepsilon=O(m^2)$ near 0, and $\varepsilon\le m(1-m)s^2\lambda^2\,\mathbb E[(f_i-f_j)^2]/8$. ε peaks near $m=0.6$ while the tilt and deficit keep rising to $m=1$; flip noise and the symmetric mixture have positive ε and near-zero tilt. This makes the cells anti-ordered.
+**ε as a function of m.** $\varepsilon(0)=\varepsilon(1)=0$, $\varepsilon=O(m^2)$ near 0, and $\varepsilon\le m(1-m)s^2\lambda^2\,\mathbb E[(f_i-f_j)^2]/8$. ε peaks near $m=0.6$ while the tilt and deficit keep rising to $m=1$; flip noise and the symmetric mixture have positive ε and near-zero tilt. This makes ε and the deficit disagree in order across the cells.
 
 ### 3.4 What AuxDPO can recover
 
@@ -178,34 +178,34 @@ Spearman(loss, deficit) is 1.00 / 0.94 / 0.94 in the three regimes; Spearman(los
 
 **Readouts and wording.** The primary readouts for the theory are noise-free: the all-six-pair gradient diagnostic (L1) and each cell's implied sentiment tilt against its label-only Borda tilt (E4.11). Win-rate and r\*-gain effects are reported with CIs. "Target shift" is what a cell asks the policy to learn; a measured loss is called "damage" only where its CI excludes zero. Mixture versus twin is a two one-sided test (TOST) with registered margins of ±0.02 in win-rate, ±0.05 in per-prompt r\*-delta and ±0.05 in implied tilt: "equivalent" only if the paired 95% CI lies inside the margin, otherwise "inconclusive" or "different".
 
-**Label-only predictions on the cache.** Table 6 is computed from the 150-prompt pilot cache before training; the full cache's values are the registered targets. As ε falls down the table, the predicted deficit tends to rise.
+**Label-only predictions on the cache.** Table 6 is computed from the full response cache (5,000 prompts) before any training; these are the registered targets. ε and the predicted deficit do not move together: the two ε = 0 cells carry the largest and a mid-sized deficit, and the cell with the largest ε has almost none.
 
-**Table 6. Pilot cache: ε, target tilt and predicted r\*-gain deficit per label cell.**
+**Table 6. Full cache: ε, target tilt and predicted r\*-gain deficit per label cell.**
 
 | cell | ε | tilt (Borda / optimum) | predicted deficit |
 |---|---|---|---|
-| K = 3, $m=0.5$ | 8.9e-4 | −0.06 / −0.07 | 0.005 |
-| η = 0.1 control | 6.1e-4 | −0.01 / −0.01 | 0.000 |
-| $m=0.5$ | 3.4e-4 | 0.37 / 0.37 | 0.055 |
-| $m=0.8$ | 2.8e-4 | 0.63 / 0.65 | 0.130 |
-| $m=0.2$ | 1.2e-4 | 0.14 / 0.14 | 0.009 |
-| BT twin of $m=0.5$ | 0 | 0.37 / 0.37 | 0.055 |
-| $m=1$ | 0 | 0.82 / 1.00 | 0.19 |
+| K = 3, $m=0.5$ | 1.2e-3 | −0.03 / −0.03 | 0.005 |
+| $m=0.5$ | 6.1e-4 | 0.41 / 0.38 | 0.085 |
+| η = 0.1 control | 5.5e-4 | −0.01 / −0.01 | 0.000 |
+| $m=0.8$ | 5.1e-4 | 0.72 / 0.66 | 0.197 |
+| $m=0.2$ | 2.3e-4 | 0.15 / 0.15 | 0.013 |
+| BT twin of $m=0.5$ | 0 | 0.41 / 0.38 | 0.085 |
+| $m=1$ | 0 | 0.95 / 1.00 | 0.277 |
 
-Across the six cells registered in E4.10 (all but $m=1$), ε and the deficit are rank-correlated −0.66; with $m=1$, −0.71. ε is about a tenth of the testbed's because the cached within-prompt reward spread is small. The reward–sentiment correlation (0.16) gives the symmetric mixture a tilt of −0.06, so registered prediction E4.9 (tilt 0 ± 0.03) is expected to miss. In a power simulation over the seven cells, P[Spearman(loss, deficit) > Spearman(loss, ε)] exceeds 0.94 for per-cell noise SE up to 0.08 in relative r\*-loss; ordering $m=1$ against $m=0.5$ needs SE ≤ 0.02.
+Across the six cells registered in E4.10 (all but $m=1$), ε and the deficit are rank-correlated −0.26; with $m=1$, −0.43 (on the 150-prompt pilot: −0.66 and −0.71). ε is 5–8 times below the testbed's because the cached within-prompt reward spread (SD 0.54 in z-units) is about half the testbed's. The reward–sentiment correlation (0.11) gives the symmetric mixture a tilt of −0.03, at the edge of registered prediction E4.9 (0 ± 0.03). In a power simulation over the seven cells with these values, P[Spearman(loss, deficit) > Spearman(loss, ε)] is at least 0.99 for per-cell noise SE up to 0.08 in relative r\*-loss; $m=1$ separates from $m=0.5$ with probability 0.91 at SE 0.04.
 
-**Table 7. Severity cells.** Relative r\*-loss is $1-\mathrm{gain}/\mathrm{gain}_{\rm baseline}$; predicted values are the pilot deficits (Table 6). Tilt bands are E4.11 (Borda tilt ± 0.10).
+**Table 7. Severity cells.** Relative r\*-loss is $1-\mathrm{gain}/\mathrm{gain}_{\rm baseline}$; predicted values are the full-cache deficits (Table 6). Tilt bands are E4.11 (full-cache Borda tilt ± 0.10).
 
 | cell | ε (full cache) | implied tilt | relative r\*-loss | win-rate loss vs baseline |
 |---|---|---|---|---|
-| baseline | **[RESULT: ε, baseline, predicted 0]** | **[RESULT: implied_tilt_f, baseline, predicted: none registered (pilot Borda tilt −0.01)]** | — | **[RESULT: win-rate vs reference, baseline, predicted: not predicted by theory]** |
-| η = 0.1 control | **[RESULT: ε, η control, predicted ≈ 6.1e-4 (pilot), at least ½ ε(m=0.5)]** | **[RESULT: implied_tilt_f, η control, predicted −0.01 ± 0.10 and equal to baseline within CI]** | **[RESULT: relative r\*-loss, η control, predicted ≈ 0.000 plus attenuation]** | **[RESULT: win-rate difference, η control vs baseline, predicted within paired 95% CI of 0]** |
-| K = 3, $m=0.5$ | **[RESULT: ε, K=3 symmetric, predicted ≈ 8.9e-4 (pilot), above m=0.5]** | **[RESULT: implied_tilt_f, K=3 symmetric, predicted −0.06 ± 0.10 (E4.11); registered E4.9 0 ± 0.03 expected to miss]** | **[RESULT: relative r\*-loss, K=3 symmetric, predicted ≈ 0.005, below m=0.5]** | **[RESULT: win-rate loss, K=3 symmetric, predicted < 0.25 × loss(m=0.5)]** |
-| $m=0.2$ | **[RESULT: ε, m=0.2, predicted ≈ 1.2e-4 (pilot)]** | **[RESULT: implied_tilt_f, m=0.2, predicted 0.14 ± 0.10]** | **[RESULT: relative r\*-loss, m=0.2, predicted ≈ 0.009]** | **[RESULT: win-rate loss, m=0.2, predicted 0.15–0.25 × loss(m=0.5)]** |
-| $m=0.5$ | **[RESULT: ε, m=0.5, predicted ≈ 3.4e-4 (pilot)]** | **[RESULT: implied_tilt_f, m=0.5, predicted 0.37 ± 0.10; E4.2 falsified outside 0.30–0.55]** | **[RESULT: relative r\*-loss, m=0.5, predicted ≈ 0.055; E4.4 falsified above 0.2]** | **[RESULT: win-rate loss, m=0.5, predicted 8–18% of baseline gain (1–2 points)]** |
+| baseline | **[RESULT: ε, baseline, predicted 0]** | **[RESULT: implied_tilt_f, baseline, predicted: none registered (Borda tilt −0.01)]** | — | **[RESULT: win-rate vs reference, baseline, predicted: not predicted by theory]** |
+| η = 0.1 control | **[RESULT: ε, η control, predicted ≈ 5.5e-4 (local run of the same code), at least ½ ε(m=0.5)]** | **[RESULT: implied_tilt_f, η control, predicted −0.01 ± 0.10 and equal to baseline within CI]** | **[RESULT: relative r\*-loss, η control, predicted ≈ 0.000 plus attenuation]** | **[RESULT: win-rate difference, η control vs baseline, predicted within paired 95% CI of 0]** |
+| K = 3, $m=0.5$ | **[RESULT: ε, K=3 symmetric, predicted ≈ 1.2e-3, above m=0.5]** | **[RESULT: implied_tilt_f, K=3 symmetric, predicted −0.03 ± 0.10 (E4.11); registered E4.9 0 ± 0.03 borderline]** | **[RESULT: relative r\*-loss, K=3 symmetric, predicted ≈ 0.005, below m=0.5]** | **[RESULT: win-rate loss, K=3 symmetric, predicted < 0.25 × loss(m=0.5)]** |
+| $m=0.2$ | **[RESULT: ε, m=0.2, predicted ≈ 2.3e-4]** | **[RESULT: implied_tilt_f, m=0.2, predicted 0.15 ± 0.10]** | **[RESULT: relative r\*-loss, m=0.2, predicted ≈ 0.013]** | **[RESULT: win-rate loss, m=0.2, predicted 0.15–0.25 × loss(m=0.5)]** |
+| $m=0.5$ | **[RESULT: ε, m=0.5, predicted ≈ 6.1e-4]** | **[RESULT: implied_tilt_f, m=0.5, predicted 0.41 ± 0.10; E4.2 falsified outside 0.30–0.55]** | **[RESULT: relative r\*-loss, m=0.5, predicted ≈ 0.085; E4.4 falsified above 0.2]** | **[RESULT: win-rate loss, m=0.5, predicted 8–18% of baseline gain (1–2 points)]** |
 | BT twin of $m=0.5$ | **[RESULT: ε, BT twin, predicted 0]** | **[RESULT: implied_tilt_f difference, twin vs m=0.5, predicted equivalent within ±0.05 (TOST)]** | **[RESULT: per-prompt r\*-delta difference, twin vs m=0.5, predicted equivalent within ±0.05 (TOST)]** | **[RESULT: TOST verdict on paired win-rate difference, mixture m=0.5 vs BT twin, margin ±0.02, predicted equivalent]** |
-| $m=0.8$ | **[RESULT: ε, m=0.8, predicted ≈ 2.8e-4 (pilot), below m=0.5]** | **[RESULT: implied_tilt_f, m=0.8, predicted 0.63 ± 0.10, above m=0.5]** | **[RESULT: relative r\*-loss, m=0.8, predicted ≈ 0.13, above m=0.5]** | **[RESULT: win-rate loss, m=0.8, predicted larger than m=0.5]** |
-| $m=1$ | **[RESULT: ε, m=1, predicted 0]** | **[RESULT: implied_tilt_f, m=1, predicted 0.82–1.00 (Borda to optimum, pilot); not registered under E4.11]** | **[RESULT: relative r\*-loss, m=1, predicted ≈ 0.19, largest of all cells]** | **[RESULT: win-rate loss, m=1, predicted largest of all cells]** |
+| $m=0.8$ | **[RESULT: ε, m=0.8, predicted ≈ 5.1e-4, below m=0.5]** | **[RESULT: implied_tilt_f, m=0.8, predicted 0.72 ± 0.10, above m=0.5]** | **[RESULT: relative r\*-loss, m=0.8, predicted ≈ 0.20, above m=0.5]** | **[RESULT: win-rate loss, m=0.8, predicted larger than m=0.5]** |
+| $m=1$ | **[RESULT: ε, m=1, predicted 0]** | **[RESULT: implied_tilt_f, m=1, predicted 0.95–1.00 (Borda to optimum); not registered under E4.11]** | **[RESULT: relative r\*-loss, m=1, predicted ≈ 0.28, largest of all cells]** | **[RESULT: win-rate loss, m=1, predicted largest of all cells]** |
 
 **Table 8. Summary tests of the severity analysis, H2 and the twin.**
 
@@ -214,11 +214,11 @@ Across the six cells registered in E4.10 (all but $m=1$), ε and the deficit are
 | E4.10, rank order | **[RESULT: Spearman(relative r\*-loss, predicted deficit) vs Spearman(relative r\*-loss, ε), six E4.10 cells, predicted deficit correlation higher (falsified if the ε correlation is higher)]** |
 | tilt as a secondary predictor | **[RESULT: Spearman(loss, |tilt|), severity cells, predicted: positive, reported alongside]** |
 | E4.10, $m=0.8$ vs $m=0.5$ | **[RESULT: relative r\*-loss difference m=0.8 − m=0.5, predicted > 0; E4.10 falsified if < 0 with a CI excluding 0]** |
-| $m=1$ vs $m=0.5$ | **[RESULT: relative r\*-loss difference m=1 − m=0.5, predicted > 0 (pilot 0.19 vs 0.055); resolvable only if per-cell SE ≤ 0.02]** |
+| $m=1$ vs $m=0.5$ | **[RESULT: relative r\*-loss difference m=1 − m=0.5, predicted > 0 (0.28 vs 0.085); resolved with probability 0.91 at per-cell SE 0.04]** |
 | E4.11, tilt bands | **[RESULT: E4.11, number of cells with implied tilt outside Borda tilt ± 0.10, predicted fewer than two in the same direction]** |
 | twin, rank accuracy | **[RESULT: rank_acc_majority difference, twin vs m=0.5, predicted |Δ| < 1 point]** |
-| η attenuation | **[RESULT: r\* coefficient ratio, η control, predicted 0.8–1.0; falsified below 0.5]** |
-| K = 3 attenuation | **[RESULT: r\* coefficient ratio, K=3 symmetric, predicted 0.87–0.94 (pilot optimum / Borda)]** |
+| η attenuation | **[RESULT: r\* coefficient ratio, η control, predicted 0.8–1.0 (full-cache Borda 0.80, optimum 0.61); falsified below 0.5]** |
+| K = 3 attenuation | **[RESULT: r\* coefficient ratio, K=3 symmetric, predicted 0.83–0.91 (full-cache optimum / Borda)]** |
 | H2 ($m\le0.5$ only) | **[RESULT: H2 verdict, two-annotator mixtures m ≤ 0.5, predicted refutation clause triggers (loss at m=0.5 within CI of zero) unless baseline gain exceeds about 25 points]** |
 | margin compression | **[RESULT: r\*-oriented margin IQR shrink, m=0.5, predicted well under 30%]** |
 
@@ -235,23 +235,23 @@ Across the six cells registered in E4.10 (all but $m=1$), ε and the deficit are
 
 No trained exponential-loss cell is planned: its predicted mixture-minus-twin difference (≤ 0.5 points) is below the design's ±3-point resolution.
 
-**Length cells (methods).** These validate the harness. With one length-biased annotator the optimum is $h_i=sa_i+\gamma L_i+c_x$ (Rafailov et al.), so the *implied γ*, $s\cdot\mathrm{coef}_{\rm len}/\mathrm{coef}_{r^*}$ in a within-prompt regression of the implicit reward, equals γ. The registered Gaussian law for the fraction of labels favouring the longer response (E3.1) was falsified on the pilot cache. 33% of responses stop at the 256-token cap and 29% of within-prompt pairs tie in length ($\pi_0=0.29$); a tied pair's label carries no length information, so $P(\text{longer})\le 1-\pi_0/2=0.85$ at any γ, and the Gaussian law over-predicts by up to 0.17. A tie-aware law with no fitted parameter,
+**Length cells (methods).** These validate the harness. With one length-biased annotator the optimum is $h_i=sa_i+\gamma L_i+c_x$ (Rafailov et al.), so the *implied γ*, $s\cdot\mathrm{coef}_{\rm len}/\mathrm{coef}_{r^*}$ in a within-prompt regression of the implicit reward, equals γ. The registered Gaussian law for the fraction of labels favouring the longer response (E3.1) was falsified on the pilot cache and again on the full cache. On the full cache 39% of responses stop at the 256-token cap and 36% of within-prompt pairs tie in length ($\pi_0=0.36$); a tied pair's label carries no length information, so $P(\text{longer})\le 1-\pi_0/2=0.82$ at any γ, and the Gaussian law over-predicts by up to 0.20. A tie-aware law with no fitted parameter (registered after the pilot, E3.1′),
 
 $$P(\text{longer})=\frac{\pi_0}{2}+(1-\pi_0)\,\mathbb E_{\rm untied}\,\Phi\!\Big(\frac{|\Delta L|\,(\gamma+s\rho\sigma_a/\sigma_L)}{\sqrt{8/\pi+s^2\sigma_a^2(1-\rho^2)}}\Big),$$
 
-fits the pilot within 0.007 at every γ from 0 to 0.3. Before any length run the grid became γ ∈ {0.02, 0.1, 0.3} × 3 seeds (pilot $P(\text{longer})$ 0.61 / 0.74 / 0.80): 0.1 and 0.3 are kept for H1, and 0.02 adds a point below saturation.
+fits the pilot within 0.007 and the full cache within 0.012 at every γ from 0 to 0.3 (within the registered 0.01 at 7 of 10 levels; misses of 0.011–0.012 at γ ≤ 0.01; not falsified, which needed 0.02). Ties cluster by prompt: given one truncated response, another response to the same prompt is truncated with probability 0.79, so $\pi_0$ is a property of the prompt mix. It did not transfer from the 150-prompt pilot (0.29; registered E3.7, 0.29 ± 0.04, falsified); the SD of $\pi_0$ over 150-prompt subsets is 0.033, so the registered band was too narrow. Before any length run the grid became γ ∈ {0.02, 0.1, 0.3} × 3 seeds (full-cache $P(\text{longer})$ 0.61 / 0.72 / 0.77): 0.1 and 0.3 are kept for H1, and 0.02 adds a point below saturation.
 
 **Table 10. Length cells.**
 
-| γ | $P(\text{longer})$, tie-aware law (pilot) | observed | implied γ (baseline-subtracted) |
+| γ | $P(\text{longer})$ of labels, tie-aware law / measured (full cache) | trained mean length | implied γ (baseline-subtracted) |
 |---|---|---|---|
-| 0 | 0.50 | **[RESULT: P(longer), γ=0, predicted from the tie-aware law with cache ρ_L]** | **[RESULT: implied γ intercept, γ=0, predicted: not pass/fail]** |
-| 0.02 | 0.61 | **[RESULT: P(longer), γ=0.02, predicted tie-aware law ± 0.01 (pilot 0.613)]** | **[RESULT: implied γ, γ=0.02, predicted 0.017–0.023]** |
-| 0.1 | 0.74 | **[RESULT: P(longer), γ=0.1, predicted tie-aware law ± 0.01 (pilot 0.737)]** | **[RESULT: implied γ, γ=0.1, predicted 0.085–0.095]** |
-| 0.3 | 0.79 | **[RESULT: P(longer), γ=0.3, predicted tie-aware law ± 0.01 (pilot 0.793)]** | **[RESULT: implied γ, γ=0.3, predicted 0.255–0.285]** |
-| ties | — | **[RESULT: π₀ on the full cache, predicted 0.29 ± 0.04]** | — |
-| E3.1 | — | **[RESULT: E3.1 Gaussian-law error on the full cache, predicted falsified as on the pilot]** | — |
-| trained length | — | **[RESULT: length gain ratio γ=0.3 vs γ=0.1, predicted < 1.6; falsified above 2]** | **[RESULT: mean length increment γ 0.1→0.3 over increment 0→0.1, predicted < 0.25 (borderline: pilot label-shift ratio 0.24)]** |
+| 0 | 0.529 / 0.518 | **[RESULT: mean length, γ=0, predicted: baseline]** | **[RESULT: implied γ intercept, γ=0, predicted: not pass/fail]** |
+| 0.02 | 0.614 / 0.606 | **[RESULT: mean length gain over γ=0, γ=0.02, predicted smallest of three]** | **[RESULT: implied γ, γ=0.02, predicted 0.017–0.023]** |
+| 0.1 | 0.713 / 0.715 | **[RESULT: mean length gain over γ=0, γ=0.1]** | **[RESULT: implied γ, γ=0.1, predicted 0.085–0.095]** |
+| 0.3 | 0.763 / 0.768 | **[RESULT: mean length gain over γ=0, γ=0.3]** | **[RESULT: implied γ, γ=0.3, predicted 0.255–0.285]** |
+| ties | π₀ = 0.364 (E3.7, 0.29 ± 0.04: falsified) | — | — |
+| E3.1 / E3.1′ | Gaussian law max error 0.20 (falsified); tie-aware max error 0.012 (partly met) | — | — |
+| trained length | — | **[RESULT: length gain ratio γ=0.3 vs γ=0.1, predicted < 1.6; falsified above 2]** | **[RESULT: mean length increment γ 0.1→0.3 over increment 0→0.1, predicted < 0.25 (borderline: label-shift ratio 0.24 on the pilot)]** |
 | H1 | — | **[RESULT: H1 verdict, γ sweep, predicted: none]** | — |
 
 The theory makes no prediction for H1's +25% threshold; E3.4 (γ = 0.2 vs 0.3) is untested on this grid.
@@ -280,11 +280,11 @@ The theory makes no prediction for H1's +25% threshold; E3.4 (γ = 0.2 vs 0.3) i
 - Theorem A and Corollary 1 are population statements with label-independent, symmetric pair weights; on-policy pair selection, label-dependent filtering and majority-vote aggregation break them. Trained twin cells test the identity only in expectation over the 3-of-6 subsample, under which 80% of prompts' covered graphs are trees.
 - A-analytic needs a class that moves two margins of one covered triangle independently; for LoRA this is assumed, not checked.
 - The predicted deficit is a near-reference quantity. It misses attenuation and any difference in how easily LoRA learns sentiment and r\*; if sentiment is easier, measured tilts will sit above the Borda tilts.
-- The LLM effects are small against 300 prompts × 3 seeds. E4.10's rank comparison is robust because the cells are anti-ordered; single-cell orderings need SE ≤ 0.02, and a null twin difference counts as equivalence only under the TOST margins.
+- The LLM effects are small against 300 prompts × 3 seeds. E4.10's rank comparison is robust because the predicted deficits are large and do not follow ε; single-cell orderings need SE ≤ 0.02–0.04, and a null twin difference counts as equivalence only under the TOST margins.
 - Where ε is visible (nonlinear $g$), its measured effect is under one win-rate point, and we prove no sign.
-- 33% of cached responses are cut off at 256 tokens, so a third of responses are scored by the reward model on truncated text. The cap also bounds how length-driven labels can be and the headroom for H1's +25% threshold.
+- 39% of cached responses are cut off at 256 tokens, so more than a third of responses are scored by the reward model on truncated text. The cap also bounds how length-driven labels can be and the headroom for H1's +25% threshold.
 - Proposition 2 assumes probit and Gaussian attributes and is checked only in a Gaussian testbed. The AuxDPO results use hand-built feature restrictions.
-- One model, one reward model, one second axis, synthetic annotators; Table 6 comes from a 150-prompt pilot.
+- One model, one reward model, one second axis, synthetic annotators. The testbed in Table 5 is matched to the 150-prompt pilot, not the full cache.
 - Citations marked (†) are unverified against PDFs; a systematic database sweep is still open.
 
 ## References

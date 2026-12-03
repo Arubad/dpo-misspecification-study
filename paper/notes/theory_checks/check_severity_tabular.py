@@ -7,7 +7,8 @@ after (a) a short full-batch run (near the reference), (b) the population optimu
 of sampled labels, 3 of 6 pairs per prompt, MLP policy on (z r*, z f, length) (the LLM-like regime), several seeds.
 Prints the rank correlation of loss with the predicted deficit and with epsilon in each regime.
 
-usage: python paper/notes/theory_checks/check_severity_tabular.py
+usage: python paper/notes/theory_checks/check_severity_tabular.py [--full]
+  --full: world matched to the full 5,000-prompt cache instead (SD z r* 0.54, SD z f 0.57, corr 0.11, length SD 44)
 """
 import sys
 
@@ -31,11 +32,14 @@ CELLS = {
     "m0.5_twin": {"mixture": {"K": 2, "minority_mass": 0.5}, "bt_twin": True},
     "m0.8": {"mixture": {"K": 2, "minority_mass": 0.8}},
     "K3_m0.5": {"mixture": {"K": 3, "minority_mass": 0.5}},
+    "m1.0": {"mixture": {"K": 2, "minority_mass": 1.0}},
 }
+WORLDS = {"pilot": dict(sd_r=0.56, sd_f=0.51, rho_rf=0.16, len_sd=48.0), "full": dict(sd_r=0.54, sd_f=0.57, rho_rf=0.11, len_sd=44.0)}
 
 
-def main(P=3000, n_seeds=4):
-    w = make_world(P=P, K=4, sd_r=0.56, sd_f=0.51, rho_rf=0.16, len_sd=48.0, seed=5)
+def main(P=3000, n_seeds=4, world="pilot"):
+    print("world:", world, WORLDS[world])
+    w = make_world(P=P, K=4, seed=5, **WORLDS[world])
     df = pd.DataFrame({"prompt_idx": np.repeat(np.arange(P), 4), "sample_idx": np.tile(np.arange(4), P), "split": "train",
                        "rstar_z": w.rz.ravel(), "f_z": w.fz.ravel(), "n_tokens": w.length.ravel()})
     rows = {}
@@ -72,4 +76,4 @@ def main(P=3000, n_seeds=4):
 
 
 if __name__ == "__main__":
-    main()
+    main(world="full" if "--full" in sys.argv else "pilot")
