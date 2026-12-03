@@ -44,8 +44,9 @@ def results_root(default: str = "results") -> str:
 
 
 def hf_cache_dir() -> Optional[str]:
+    """Model downloads go outside /kaggle/working, which Kaggle saves as the notebook's output."""
     if is_kaggle():
-        d = "/kaggle/working/hf_cache"
+        d = "/tmp/hf_cache"
         os.makedirs(d, exist_ok=True)
         os.environ.setdefault("HF_HOME", d)
         return d

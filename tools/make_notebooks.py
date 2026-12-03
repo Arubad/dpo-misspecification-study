@@ -37,6 +37,8 @@ sys.path.insert(0, os.getcwd())
 from src.common.kaggle_env import require_accelerator, find_input_results
 require_accelerator('{kind}')   # stops here if this session has the wrong accelerator
 subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '-r', 'requirements.txt'], check=True)
+# Kaggle's image ships torchao 0.10; PEFT's LoRA setup rejects torchao < 0.16 whenever it is installed. Unused here.
+subprocess.run([sys.executable, '-m', 'pip', 'uninstall', '-y', '-q', 'torchao'], check=False)
 os.environ['RESULTS_ROOT'] = os.path.join(WORK, '{results_dir}')
 {"PREV = find_input_results()   # every attached earlier notebook output; or set the list by hand" if import_inputs else "PREV = []   # this notebook starts from nothing"}
 print('importing:', PREV)
