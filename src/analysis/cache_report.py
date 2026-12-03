@@ -73,21 +73,27 @@ def cache_report(cfg: Dict, max_prompts: int = 2000, planned: List[Dict] | None 
     rep["between_share_of_variance"] = {c: float(1 - _within(tr, c) ** 2 / tr[c].var(ddof=1)) for c in ("rstar_z", "f_z", "n_tokens")}
     dm = tr.groupby("prompt_idx")[["rstar_z", "f_z", "n_tokens"]].transform(lambda c: c - c.mean())
     rep["within_prompt_corr"] = {f"{a}~{b}": float(np.corrcoef(dm[a], dm[b])[0, 1]) for a, b in combinations(["rstar_z", "f_z", "n_tokens"], 2)}
-    dl = []
+    dl, da = [], []
     for _, g in tr.groupby("prompt_idx"):
         v = g["n_tokens"].values.astype(float)
+        a_ = g["rstar_z"].values.astype(float)
         dl += [v[i] - v[j] for i, j in combinations(range(len(v)), 2)]
+        da += [a_[i] - a_[j] for i, j in combinations(range(len(v)), 2)]
     sd_dlen = float(np.std(dl))
     rep["sd_pair_length_diff"] = sd_dlen
+    rho_l = float(np.corrcoef(da, dl)[0, 1]) if len(da) > 2 else 0.0
+    sd_da = float(np.std(da))
+    rep["pair_corr_rstar_diff_length_diff"] = rho_l
+    rep["sd_pair_rstar_z_diff"] = sd_da
     s = float(cfg["annotator"].get("reward_scale", 2.0))
     sd_dr = s * np.sqrt(2) * rep["within_prompt_sd"]["rstar_z"]
     rep["sd_pair_reward_diff_majority"] = float(sd_dr)
 
     base_a = resolve(cfg, {})["annotator"]
     planned = planned or (
-        [{"gamma": g} for g in (0.0, 0.05, 0.1, 0.2, 0.3)]
-        + [{"minority_mass": m, "K": 2} for m in (0.1, 0.2, 0.35, 0.5)]
-        + [{"minority_mass": 0.5, "K": 2, "bt_twin": True}, {"label_flip_eta": 0.1}]
+        [{"gamma": g} for g in (0.0, 0.005, 0.01, 0.02, 0.04, 0.05, 0.08, 0.1, 0.2, 0.3)]
+        + [{"minority_mass": m, "K": 2} for m in (0.1, 0.2, 0.35, 0.5, 0.8)]
+        + [{"minority_mass": 0.5, "K": 2, "bt_twin": True}, {"minority_mass": 0.5, "K": 3}, {"label_flip_eta": 0.1}]
     )
     cells = {}
     for c in planned:
@@ -97,6 +103,19 @@ def cache_report(cfg: Dict, max_prompts: int = 2000, planned: List[Dict] | None 
             st["epsilon"] = epsilon_for_cell(df, a, max_prompts=max_prompts)["epsilon"]
         cells[json.dumps(c, sort_keys=True)] = st
     rep["planned_cells"] = cells
+
+    # theory.md T3.3 (probit approximation, Gaussian pair differences), generalised to SD(delta z(r*)) = sd_da:
+    # P(label = longer) = 1/2 + arctan[(gamma sigma_L + s sd_da rho_L) / sqrt(8/pi + s^2 sd_da^2 (1 - rho_L^2))] / pi.
+    # Registered prediction E3.1: within +/- 0.01 of the measured value at every gamma (+/- 0.02 falsifies).
+    def p_longer(gm: float) -> float:
+        c = (gm * sd_dlen + s * sd_da * rho_l) / np.sqrt(8 / np.pi + s ** 2 * sd_da ** 2 * (1 - rho_l ** 2))
+        return float(0.5 + np.arctan(c) / np.pi)
+
+    rep["length_law_check"] = {str(c["gamma"]): {"predicted_P_longer": p_longer(float(c["gamma"])),
+                                                 "measured_P_longer": cells[json.dumps(c, sort_keys=True)]["P_label_is_longer"]}
+                               for c in planned if set(c) == {"gamma"}}
+    gamma_half = float(np.sqrt(8 / np.pi + s ** 2 * sd_da ** 2) / sd_dlen) if sd_dlen > 0 else float("nan")
+    rep["informative_gamma_range_theory"] = {"gamma_half": gamma_half, "P_longer_0.55_to_0.85": [0.158 * gamma_half, 1.963 * gamma_half]}
 
     # gamma in standardised units: gamma * SD(length diff) relative to SD(reward diff).  Ratio 1 = length moves the
     # logit as much as the true reward does; the informative range is roughly 0.1 to 3.
