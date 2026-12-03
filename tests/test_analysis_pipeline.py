@@ -17,6 +17,7 @@ import numpy as np
 from src.analysis.epsilon import epsilon_from_groups
 from src.analysis.figures import analyze, load_epsilons
 from src.common.config import iter_cells, load_yaml, resolve
+from src.analysis.hypotheses import label_cell_key
 from src.common.explog import run_factors
 from src.common.stats import cluster_paired_bootstrap
 from src.prefgen.annotate import annotate_prompt_group, annotator_rewards, bt_twin_probs, exact_pair_probs, mixture_weights
@@ -180,3 +181,23 @@ if __name__ == "__main__":
         if name.startswith("test_") and callable(fn):
             fn()
             print("ok", name)
+
+
+def test_severity_follows_tilt_not_epsilon_and_k3_stays_out_of_h2():
+    """Severity analysis: K=3 and twin cells are reported per label cell and kept out of the H2 dose-response."""
+    root = _tree()
+    for s in range(3):
+        _write(root, "E4_epsilon_sweep", {"minority_mass": 0.5, "K": 2, "bt_twin": True, "seed": s}, 0.58, 100)
+        _write(root, "E4_epsilon_sweep", {"minority_mass": 0.5, "K": 3, "seed": s}, 0.69, 100)
+    by_cell = {label_cell_key(run_factors(resolve(BASE_CFG, c))): {"epsilon": e} for c, e in (
+        ({"minority_mass": 0.2, "K": 2}, 0.0015), ({"minority_mass": 0.5, "K": 2}, 0.003), ({"minority_mass": 0.5, "K": 2, "bt_twin": True}, 0.0),
+        ({"minority_mass": 0.5, "K": 3}, 0.005), ({"label_flip_eta": 0.1}, 0.0036))}
+    with open(os.path.join(root, "cache", "epsilon_by_cell.json"), "w") as fh:
+        json.dump(by_cell, fh)
+    rep = analyze(root)
+    cells = rep["severity"]["cells"]
+    assert set(cells) == set(by_cell)
+    assert cells["m=0.5|K=3|eta=0|twin=0"]["win_rate_loss"]["mean"] < cells["m=0.5|K=2|eta=0|twin=0"]["win_rate_loss"]["mean"]
+    assert abs(cells["m=0.5|K=2|eta=0|twin=1"]["epsilon"]) < 1e-12
+    # the K=3 runs (win 0.69) must not leak into H2's m=0.5 cell (win 0.58)
+    assert rep["H2"]["bt_twin"]["0.5"]["win_rate_mixture_minus_twin"]["mean"] == 0.0

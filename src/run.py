@@ -67,6 +67,25 @@ def cmd_epsilon(args):
     with open(path, "w") as f:
         json.dump(out, f, indent=2)
     print("wrote", path)
+    # epsilon for every distinct label distribution among the config's explicit cells (twin, K=3, eta control, ...),
+    # keyed like the analysis keys runs (hypotheses.label_cell_key), for the severity analysis
+    from .analysis.hypotheses import label_cell_key
+    from .common.explog import run_factors
+
+    by_cell = {}
+    cells = list(cfg.get("cells", []) or []) + list(cfg.get("cells_minimum", []) or []) + [{"minority_mass": m} for m in masses]
+    if "control" in cfg:
+        cells.append({"label_flip_eta": cfg["control"]["label_flip_eta"], "minority_mass": 0.0})
+    for c in cells:
+        r = resolve(cfg, {k: v for k, v in c.items() if k not in ("seed", "beta")})
+        k = label_cell_key(run_factors(r))
+        if k not in by_cell:
+            by_cell[k] = epsilon_for_cell(responses, r["annotator"], max_prompts=int(args.max_prompts))
+            print(k, by_cell[k])
+    path = os.path.join(results_root(), "cache", "epsilon_by_cell.json")
+    with open(path, "w") as f:
+        json.dump(by_cell, f, indent=2)
+    print("wrote", path)
 
 
 def _train_eval(cfg, do_train=True, do_eval=True, skip_existing=False):

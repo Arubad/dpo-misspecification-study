@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from ..common.stats import linear_fit
-from .hypotheses import _cell_table, _factors, baseline, control_eta, positive_control, test_h1, test_h2, test_h3
+from .hypotheses import _cell_table, _factors, baseline, control_eta, positive_control, severity_table, test_h1, test_h2, test_h3
 
 
 def load_epsilons(path: str) -> Dict[float, float]:
@@ -146,6 +146,12 @@ def analyze(results_root: str, epsilons: Dict[float, float] | None = None, beta:
             report["H2"] = {"verdict": "inconclusive", "reason": "no epsilon_by_minority_mass.json; run `python -m src.run epsilon` first"}
     if any(_factors(r).get("algorithm") == "auxdpo" for r in rows):
         report["H3"] = test_h3(rows, beta)
+    cell_eps_path = os.path.join(results_root, "cache", "epsilon_by_cell.json")
+    eps_by_cell = {}
+    if os.path.exists(cell_eps_path):
+        with open(cell_eps_path) as f:
+            eps_by_cell = {k: float(v["epsilon"]) for k, v in json.load(f).items()}
+    report["severity"] = severity_table(rows, eps_by_cell, beta)
     gates = [report["positive_control"].get("verdict", ""), report["control_eta"].get("verdict", "")]
     if any(g.startswith("FAILED") for g in gates):
         report["GATE"] = "a gate failed: per the pre-registration, no hypothesis verdict may be reported until it passes"

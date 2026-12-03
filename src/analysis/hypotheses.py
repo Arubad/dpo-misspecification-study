@@ -29,6 +29,8 @@ import pandas as pd
 from ..common.stats import bootstrap_ci, cluster_paired_bootstrap, linear_fit, spearman
 
 WS = {"gamma": 0.0, "minority_mass": 0.0, "label_flip_eta": 0.0, "algorithm": "dpo", "capacity": "full", "bt_twin": False}
+# H2 / H3 mixture cells are the pre-registered two-annotator mixture (K_annotators = 2); the symmetric three-annotator
+# cell added on 2026-12-04 enters only the secondary severity analysis below.
 
 
 def _factors(r: Dict) -> Dict:
@@ -162,7 +164,7 @@ def test_h2(rows: List[Dict], epsilons: Dict[float, float], base_rows: Optional[
     Refuted if win-rate loss at the largest eps is within the 95% CI of zero.  ``epsilons`` maps minority_mass -> epsilon."""
     allr = list(rows) + list(base_rows or [])
     base = baseline(allr, beta)
-    mix = [r for r in allr if _factors(r).get("minority_mass", 0) > 0 and not _factors(r).get("bt_twin") and _factors(r).get("algorithm") == "dpo" and _factors(r).get("capacity", "full") == "full"]
+    mix = [r for r in allr if _factors(r).get("minority_mass", 0) > 0 and int(_factors(r).get("K_annotators", 2)) == 2 and not _factors(r).get("bt_twin") and _factors(r).get("algorithm") == "dpo" and _factors(r).get("capacity", "full") == "full"]
     if not base or not mix:
         return {"verdict": "inconclusive", "reason": "need well-specified baseline and mixture cells"}
     masses = sorted({float(_factors(r)["minority_mass"]) for r in mix})
@@ -170,7 +172,7 @@ def test_h2(rows: List[Dict], epsilons: Dict[float, float], base_rows: Optional[
     iqr0 = float(np.mean([r["margin_iqr"] for r in base]))
     curve = [{"minority_mass": 0.0, "eps": float(epsilons.get(0.0, 0.0)), "win_rate": wr0, "loss": 0.0, "margin_iqr": iqr0}]
     for m in masses:
-        rm = select(mix, beta=beta, minority_mass=m, bt_twin=False, algorithm="dpo", capacity="full")
+        rm = select(mix, beta=beta, minority_mass=m, K_annotators=2, bt_twin=False, algorithm="dpo", capacity="full")
         wr = float(np.mean([r["win_rate"] for r in rm]))
         curve.append({"minority_mass": m, "eps": float(epsilons.get(m, np.nan)), "win_rate": wr, "loss": wr0 - wr,
                       "loss_ci": diff_ci(base, rm), "margin_iqr": float(np.mean([r["margin_iqr"] for r in rm])),
@@ -209,13 +211,69 @@ def twin_comparison(rows: List[Dict], beta: float = 0.1) -> Dict:
     twins = [r for r in rows if _factors(r).get("bt_twin")]
     for alg in sorted({_factors(r).get("algorithm", "dpo") for r in twins}):
         for m in sorted({float(_factors(r)["minority_mass"]) for r in twins if _factors(r).get("algorithm", "dpo") == alg}):
-            mx = select(rows, beta=beta, minority_mass=m, bt_twin=False, algorithm=alg, capacity="full")
-            tw = select(rows, beta=beta, minority_mass=m, bt_twin=True, algorithm=alg, capacity="full")
+            mx = select(rows, beta=beta, minority_mass=m, K_annotators=2, bt_twin=False, algorithm=alg, capacity="full")
+            tw = select(rows, beta=beta, minority_mass=m, K_annotators=2, bt_twin=True, algorithm=alg, capacity="full")
             if mx and tw:
                 key = str(m) if alg == "dpo" else f"{alg}:{m}"
                 out[key] = {"win_rate_mixture_minus_twin": diff_ci(mx, tw), "rstar_delta_mixture_minus_twin": diff_ci(mx, tw, "per_prompt_rstar_delta"),
                             "rank_acc_mixture": float(np.mean([r.get("rank_acc_majority", np.nan) for r in mx])), "rank_acc_twin": float(np.mean([r.get("rank_acc_majority", np.nan) for r in tw])),
                             "implied_tilt_f_mixture": float(np.nanmean([r.get("implied_tilt_f", np.nan) for r in mx])), "implied_tilt_f_twin": float(np.nanmean([r.get("implied_tilt_f", np.nan) for r in tw]))}
+    return out
+
+
+def label_cell_key(f: Dict) -> str:
+    """Canonical name of a run's label distribution (everything about the annotator except gamma)."""
+    return (f"m={float(f.get('minority_mass', 0.0)):g}|K={int(f.get('K_annotators', 1))}"
+            f"|eta={float(f.get('label_flip_eta', 0.0)):g}|twin={int(bool(f.get('bt_twin', False)))}")
+
+
+def severity_table(rows: List[Dict], eps_by_cell: Dict[str, float], beta: float = 0.1) -> Dict:
+    """Secondary analysis (amendment 2026-12-04): does a label misspecification's damage follow its distance from BT
+    (epsilon) or the tilt of its BT-projected target (implied_tilt_f)?
+
+    Theory (paper/notes/theory.md, Thm A and T2.6): for DPO only the projected target matters, so the eta control and
+    the symmetric three-annotator mixture (large epsilon, no tilt) should do little damage, the m=0.5 mixture and its
+    BT twin (equal tilt, epsilon vs 0) the same damage, and m=0.8 more damage than m=0.5 at lower epsilon.  Reported per
+    label cell (DPO, full capacity, gamma = 0), with rank correlations of loss against epsilon and against |tilt|
+    across cells.  Exploratory: no pass/fail threshold.
+    """
+    base = baseline(rows, beta)
+    if not base:
+        return {"verdict": "inconclusive", "reason": "no well-specified baseline"}
+    base_key = label_cell_key({})
+    groups: Dict[str, List[Dict]] = {}
+    for r in rows:
+        f = _factors(r)
+        if f.get("algorithm", "dpo") != "dpo" or f.get("capacity", "full") != "full" or abs(float(f.get("gamma", 0.0))) > 1e-12:
+            continue
+        if abs(float(f.get("beta", 0.1)) - beta) > 1e-12:
+            continue
+        k = label_cell_key(f)
+        if k == base_key:
+            continue
+        seeds = {_factors(x).get("seed") for x in groups.get(k, [])}
+        if f.get("seed") not in seeds:
+            groups.setdefault(k, []).append(r)
+    cells = {}
+    for k, rs in sorted(groups.items()):
+        cells[k] = {
+            "n_seeds": len(rs),
+            "epsilon": eps_by_cell.get(k, float("nan")),
+            "win_rate_loss": diff_ci(base, rs),
+            "rstar_loss": diff_ci(base, rs, "per_prompt_rstar_delta"),
+            "implied_tilt_f": float(np.nanmean([r.get("implied_tilt_f", np.nan) for r in rs])),
+            "rank_acc_majority": float(np.nanmean([r.get("rank_acc_majority", np.nan) for r in rs])),
+        }
+    out: Dict = {"baseline_rank_acc_majority": float(np.nanmean([r.get("rank_acc_majority", np.nan) for r in base])), "cells": cells}
+    ks = [k for k in cells if np.isfinite(cells[k]["win_rate_loss"].get("mean", np.nan))]
+    if len(ks) >= 3:
+        loss = [cells[k]["win_rate_loss"]["mean"] for k in ks]
+        eps = [cells[k]["epsilon"] for k in ks]
+        tilt = [abs(cells[k]["implied_tilt_f"]) for k in ks]
+        if all(np.isfinite(eps)):
+            out["spearman_loss_vs_epsilon"] = spearman(np.asarray(eps), np.asarray(loss))
+        if all(np.isfinite(tilt)):
+            out["spearman_loss_vs_abs_tilt"] = spearman(np.asarray(tilt), np.asarray(loss))
     return out
 
 
@@ -248,8 +306,8 @@ def test_h3(rows: List[Dict], beta: float = 0.1) -> Dict:
     if not (full and pc_d and pc_a and aux_rows):
         return {"verdict": "inconclusive", "reason": "missing cells", "n": {"full": len(full), "pc_dpo": len(pc_d), "pc_aux": len(pc_a), "mix_aux": len(aux_rows)}}
     m = max(float(_factors(r)["minority_mass"]) for r in aux_rows)
-    mx_d = select(rows, beta=beta, minority_mass=m, bt_twin=False, algorithm="dpo", capacity="full")
-    mx_a = select(rows, beta=beta, minority_mass=m, bt_twin=False, algorithm="auxdpo", capacity="full")
+    mx_d = select(rows, beta=beta, minority_mass=m, K_annotators=2, bt_twin=False, algorithm="dpo", capacity="full")
+    mx_a = select(rows, beta=beta, minority_mass=m, K_annotators=2, bt_twin=False, algorithm="auxdpo", capacity="full")
     pc = _recovery(full, pc_d, pc_a)
     mx = _recovery(full, mx_d, mx_a) if mx_d and mx_a else None
     ws_aux = select(rows, beta=beta, gamma=0.0, minority_mass=0.0, label_flip_eta=0.0, algorithm="auxdpo", capacity="full")
