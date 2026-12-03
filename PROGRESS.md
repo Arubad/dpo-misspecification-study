@@ -52,7 +52,7 @@ The owner asked for the study to be run end to end overnight: take the recommend
 `02_build_cache` (GPU, full 5,000-prompt cache) started on Kaggle after the pilot finished.
 - Pilot cache report (recomputed locally with the current code): `paper/notes/data/pilot_cache_report.json`.
 
-## 2026-12-04, about 03:30: label-only predictions per cell
+## 2026-12-04, about 03:00: label-only predictions per cell
 
 Because DPO sees labels only through the Borda vector (Thm A), what each label cell asks the policy to learn can be computed from the cache before training. New `src/analysis/target_geometry.py` (run by the ε step; unit-tested) and `paper/notes/theory_checks/check_cache_predictions.py`. On the pilot cache:
 
