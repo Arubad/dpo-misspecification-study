@@ -126,3 +126,23 @@ def test_length_law_tie_aware_ceiling_and_accuracy():
     q = law["gamma_for"](0.7)
     assert abs(law["p_longer"](q) - 0.7) < 1e-6
     assert np.isnan(law["gamma_for"](0.9))            # above the ceiling
+
+
+def test_target_geometry_twin_equals_mixture_and_noise_keeps_direction():
+    """Thm A on a synthetic cache: the BT twin has the mixture's Borda target exactly; flip noise only rescales it."""
+    import numpy as np
+    import pandas as pd
+    from src.analysis.target_geometry import target_geometry_for_cell
+
+    rng = np.random.default_rng(1)
+    n, K = 200, 4
+    df = pd.DataFrame({"prompt_idx": np.repeat(np.arange(n), K), "sample_idx": np.tile(np.arange(K), n), "split": "train",
+                       "rstar_z": rng.normal(size=n * K), "f_z": rng.normal(size=n * K), "n_tokens": rng.integers(20, 256, n * K)})
+    a = {"reward_scale": 2.0, "axis_weight": 1.0, "gamma": 0.0, "label_flip_eta": 0.0}
+    mix = target_geometry_for_cell(df, dict(a, mixture={"K": 2, "minority_mass": 0.5}))
+    twin = target_geometry_for_cell(df, dict(a, mixture={"K": 2, "minority_mass": 0.5}, bt_twin=True))
+    eta = target_geometry_for_cell(df, dict(a, mixture={"K": 1, "minority_mass": 0.0}, label_flip_eta=0.1))
+    for k in ("borda_tilt", "borda_cos_rel", "pred_rgain_deficit_near_ref"):
+        assert abs(mix[k] - twin[k]) < 1e-6, k
+    assert mix["borda_tilt"] > 0.2 and mix["pred_rgain_deficit_near_ref"] > 0.01
+    assert abs(eta["pred_rgain_deficit_near_ref"]) < 1e-9 and abs(eta["borda_coef_rstar_rel"] - 0.8) < 1e-9

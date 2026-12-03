@@ -51,3 +51,18 @@ The owner asked for the study to be run end to end overnight: take the recommend
 
 `02_build_cache` (GPU, full 5,000-prompt cache) started on Kaggle after the pilot finished.
 - Pilot cache report (recomputed locally with the current code): `paper/notes/data/pilot_cache_report.json`.
+
+## 2026-12-04, about 03:30: label-only predictions per cell
+
+Because DPO sees labels only through the Borda vector (Thm A), what each label cell asks the policy to learn can be computed from the cache before training. New `src/analysis/target_geometry.py` (run by the ε step; unit-tested) and `paper/notes/theory_checks/check_cache_predictions.py`. On the pilot cache:
+
+| cell | ε | target tilt | predicted r\*-gain deficit |
+|---|---|---|---|
+| η = 0.1 control | 6.1e-4 | −0.01 | 0.000 |
+| K = 3, m = 0.5 | 8.9e-4 | −0.06 | 0.005 |
+| m = 0.2 | 1.2e-4 | 0.14 | 0.009 |
+| m = 0.5 | 3.4e-4 | 0.37 | 0.055 |
+| m = 0.5 BT twin | 0 | 0.37 | 0.055 |
+| m = 0.8 | 2.8e-4 | 0.63 | 0.130 |
+
+ε and the predicted damage are rank-correlated −0.56 across these cells, so E4 can separate "distance from BT" from "target tilt" as the cause of damage. Registered as E4.10–E4.11 (amendment 2026-12-04c). One earlier prediction is expected to miss: E4.9 said the symmetric three-annotator mixture has tilt 0 ± 0.03, but with the cache's reward–sentiment correlation (0.16) its target tilt is −0.06.

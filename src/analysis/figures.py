@@ -151,7 +151,12 @@ def analyze(results_root: str, epsilons: Dict[float, float] | None = None, beta:
     if os.path.exists(cell_eps_path):
         with open(cell_eps_path) as f:
             eps_by_cell = {k: float(v["epsilon"]) for k, v in json.load(f).items()}
-    report["severity"] = severity_table(rows, eps_by_cell, beta)
+    geom_path = os.path.join(results_root, "cache", "target_geometry_by_cell.json")
+    geom_by_cell = {}
+    if os.path.exists(geom_path):
+        with open(geom_path) as f:
+            geom_by_cell = json.load(f)
+    report["severity"] = severity_table(rows, eps_by_cell, beta, geom_by_cell=geom_by_cell)
     gates = [report["positive_control"].get("verdict", ""), report["control_eta"].get("verdict", "")]
     if any(g.startswith("FAILED") for g in gates):
         report["GATE"] = "a gate failed: per the pre-registration, no hypothesis verdict may be reported until it passes"

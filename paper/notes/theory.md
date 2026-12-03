@@ -606,6 +606,32 @@ E3.4 is not testable on the minimum grid (γ = 0.2 is not run) and is reported a
 
 ---
 
+### Label-only target geometry on the cache (added 2026-12-04, amendment 2026-12-04c)
+
+Thm A says DPO sees a label cell only through its weighted Borda vector, so what each cell asks the policy to learn can be computed from the cache, before training (`src/analysis/target_geometry.py`, written by `python -m src.run epsilon` to `cache/target_geometry_by_cell.json`). Per cell: the tilt (coef_f / coef_r\* of the same within-prompt regression the evaluation runs) of the Borda vector (the gradient at the reference) and of the full-coverage BT projection (the optimum), and the **predicted near-reference r\*-gain deficit** 1 − cos(Borda target, z r\*) / cos(baseline target, z r\*). Near the reference, r\*-gain per unit KL is proportional to this cosine (T2.5(a)).
+
+Pilot cache (150 prompts; within-prompt SD of z r\* 0.56, of z f 0.51, corr 0.16):
+
+| cell | ε | tilt (Borda / optimum) | coef r\* vs baseline (Borda / opt) | predicted r\*-gain deficit |
+|---|---|---|---|---|
+| η = 0.1 | 6.1e-4 | −0.006 / −0.006 | 0.80 / 0.63 | 0.000 |
+| m = 0.1 | 4.0e-5 | 0.064 / 0.072 | 0.98 / 0.98 | 0.002 |
+| m = 0.2 | 1.2e-4 | 0.136 / 0.143 | 0.97 / 0.96 | 0.009 |
+| m = 0.35 | 2.4e-4 | 0.249 / 0.251 | 0.94 / 0.94 | 0.028 |
+| m = 0.5 | 3.4e-4 | 0.369 / 0.367 | 0.92 / 0.93 | 0.055 |
+| m = 0.5, BT twin | 0 | 0.369 / 0.367 | 0.92 / 0.93 | 0.055 |
+| m = 0.8 | 2.8e-4 | 0.629 / 0.649 | 0.86 / 0.94 | 0.130 |
+| K = 3, m = 0.5 | 8.9e-4 | −0.060 / −0.069 | 0.94 / 0.87 | 0.005 |
+
+Across the six label cells the severity analysis compares (η, m = 0.2, 0.5, twin, 0.8, K = 3), the rank correlation between ε and the predicted deficit is −0.56: the design separates the two explanations. Two registered numbers move with the cache: E4.2's tilt at m = 0.5 (0.41–0.43 at ρ = 0) becomes 0.37 at the cache's ρ = 0.16, still inside its falsification band; and **E4.9's "K = 3 tilt 0 ± 0.03" is expected to fail**: with ρ ≠ 0 the r\* + f and r\* − f annotators saturate differently, so the symmetric mixture's target has tilt −0.06, not 0.
+
+Registered before the full cache report and before any training (the full cache's values of this table, produced by notebook 03, are the targets):
+
+| # | Prediction | Basis | Falsified if |
+|---|---|---|---|
+| E4.10 | Across the six label cells, measured r\*-loss (and win-rate loss) against the baseline is rank-ordered by the predicted deficit, not by ε: Spearman(loss, deficit) > Spearman(loss, ε); loss(m = 0.8) > loss(m = 0.5); loss(K = 3) and loss(η) < loss(m = 0.5) | Thm A, T2.5(a) | Spearman with ε above Spearman with the deficit for r\*-loss, or loss(m = 0.8) < loss(m = 0.5) with a CI excluding 0 |
+| E4.11 | Each cell's measured implied_tilt_f lies within ±0.10 of the full cache's Borda tilt (pilot: 0.14 / 0.37 / 0.37 / 0.63 / −0.06 / −0.01 for m = 0.2 / 0.5 / twin / 0.8 / K = 3 / η). Risk: if sentiment is easier for LoRA to learn than r\*, measured tilts will sit above the target's; that would itself be a finding (the policy follows the target direction weighted by feature learnability) | Thm A; one-epoch regime moves along the Borda gradient | Two or more cells outside the band in the same direction |
+
 ## Open points and things to verify before writing the paper
 
 1. Loss forms of SLiC-HF, the GPO family (Tang et al. 2402.05749), ROPO, SimPO and f-DPO are quoted from memory. Check each g(x) against the papers. The SimPO row in particular contradicts `literature_audit.md` C4.1.

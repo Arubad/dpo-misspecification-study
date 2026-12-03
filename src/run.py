@@ -87,6 +87,20 @@ def cmd_epsilon(args):
     with open(path, "w") as f:
         json.dump(by_cell, f, indent=2)
     print("wrote", path)
+    # label-only predictions of each cell's DPO target (amendment 2026-12-04c): tilt and predicted r*-gain deficit
+    from .analysis.target_geometry import target_geometry_for_cell
+
+    geom = {}
+    for c in cells:
+        r = resolve(cfg, {k: v for k, v in c.items() if k not in ("seed", "beta")})
+        k = label_cell_key(run_factors(r))
+        if k not in geom:
+            geom[k] = target_geometry_for_cell(responses, r["annotator"], max_prompts=int(args.max_prompts))
+            print(k, geom[k])
+    path = os.path.join(results_root(), "cache", "target_geometry_by_cell.json")
+    with open(path, "w") as f:
+        json.dump(geom, f, indent=2)
+    print("wrote", path)
 
 
 def _train_eval(cfg, do_train=True, do_eval=True, skip_existing=False):

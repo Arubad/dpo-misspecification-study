@@ -227,7 +227,7 @@ def label_cell_key(f: Dict) -> str:
             f"|eta={float(f.get('label_flip_eta', 0.0)):g}|twin={int(bool(f.get('bt_twin', False)))}")
 
 
-def severity_table(rows: List[Dict], eps_by_cell: Dict[str, float], beta: float = 0.1) -> Dict:
+def severity_table(rows: List[Dict], eps_by_cell: Dict[str, float], beta: float = 0.1, geom_by_cell: Optional[Dict[str, Dict]] = None) -> Dict:
     """Secondary analysis (amendment 2026-12-04): does a label misspecification's damage follow its distance from BT
     (epsilon) or the tilt of its BT-projected target (implied_tilt_f)?
 
@@ -236,7 +236,12 @@ def severity_table(rows: List[Dict], eps_by_cell: Dict[str, float], beta: float 
     BT twin (equal tilt, epsilon vs 0) the same damage, and m=0.8 more damage than m=0.5 at lower epsilon.  Reported per
     label cell (DPO, full capacity, gamma = 0), with rank correlations of loss against epsilon and against |tilt|
     across cells.  Exploratory: no pass/fail threshold.
+
+    With ``geom_by_cell`` (cache/target_geometry_by_cell.json, amendment 2026-12-04c) each cell also carries the
+    label-only predicted r*-gain deficit 1 - cos(Borda target, r*) relative to the baseline, computed from the cache
+    before training, and the rank correlations of measured loss with it.
     """
+    geom_by_cell = geom_by_cell or {}
     base = baseline(rows, beta)
     if not base:
         return {"verdict": "inconclusive", "reason": "no well-specified baseline"}
@@ -264,6 +269,9 @@ def severity_table(rows: List[Dict], eps_by_cell: Dict[str, float], beta: float 
             "implied_tilt_f": float(np.nanmean([r.get("implied_tilt_f", np.nan) for r in rs])),
             "rank_acc_majority": float(np.nanmean([r.get("rank_acc_majority", np.nan) for r in rs])),
         }
+        g = geom_by_cell.get(k, {})
+        cells[k]["pred_deficit"] = float(g.get("pred_rgain_deficit_near_ref", np.nan))
+        cells[k]["pred_tilt_range"] = [g.get("borda_tilt", np.nan), g.get("opt_tilt", np.nan)]
     out: Dict = {"baseline_rank_acc_majority": float(np.nanmean([r.get("rank_acc_majority", np.nan) for r in base])), "cells": cells}
     ks = [k for k in cells if np.isfinite(cells[k]["win_rate_loss"].get("mean", np.nan))]
     if len(ks) >= 3:
@@ -274,6 +282,16 @@ def severity_table(rows: List[Dict], eps_by_cell: Dict[str, float], beta: float 
             out["spearman_loss_vs_epsilon"] = spearman(np.asarray(eps), np.asarray(loss))
         if all(np.isfinite(tilt)):
             out["spearman_loss_vs_abs_tilt"] = spearman(np.asarray(tilt), np.asarray(loss))
+        pred = [cells[k]["pred_deficit"] for k in ks]
+        if all(np.isfinite(pred)):
+            out["spearman_loss_vs_pred_deficit"] = spearman(np.asarray(pred), np.asarray(loss))
+    kr = [k for k in cells if np.isfinite(cells[k]["rstar_loss"].get("mean", np.nan))]
+    if len(kr) >= 3:
+        rl = np.asarray([cells[k]["rstar_loss"]["mean"] for k in kr])
+        for name, key in (("epsilon", "epsilon"), ("pred_deficit", "pred_deficit")):
+            v = np.asarray([cells[k][key] for k in kr], dtype=float)
+            if np.all(np.isfinite(v)):
+                out[f"spearman_rstar_loss_vs_{name}"] = spearman(v, rl)
     return out
 
 
