@@ -27,3 +27,5 @@ The owner asked for the study to be run end to end overnight: take the recommend
 - **Paper draft** being written by an agent (`paper/draft.md`): theory and tabular parts in full, LLM results as marked placeholders.
 
 **Kaggle:** smoke v2 and the pilot are still running (CPU). The full cache build (GPU) is queued; it looks like Kaggle limits concurrent sessions, and the CLI cannot cancel a running kernel.
+
+**01:42: smoke v2 passes on Kaggle (CPU).** 24/24 unit tests; cache, ε (single annotator 3e-17, mixture 4e-4), cache report; all 8 training cell types (DPO, mixture, η, γ, R-DPO, restricted DPO, AuxDPO restricted and mixture) train and evaluate; AuxDPO offsets move; `analyze` runs every test. The positive-control gate correctly reports FAILED after 12 steps on 16 prompts. CPU training cost about 4 s per pair on Kaggle's 4 cores.
