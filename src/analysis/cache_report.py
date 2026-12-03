@@ -60,6 +60,37 @@ def _pair_stats(df: pd.DataFrame, a: Dict, max_prompts: int) -> Dict[str, float]
             "P_label_agrees_majority": float(np.mean(maj_agree)), "P_label_is_longer": float(np.mean(longer)), "n_pairs": int(len(ps))}
 
 
+def length_law_tie_aware(dl: np.ndarray, da: np.ndarray, s: float) -> Dict:
+    """Tie-aware length-saturation law from within-prompt pair differences of length (dl) and z(r*) (da)."""
+    from scipy.stats import norm
+
+    tied = dl == 0
+    pi0 = float(tied.mean())
+    u = ~tied
+    if u.sum() < 3:
+        return {"pi0": pi0, "p_longer": lambda g: 0.5, "gamma_for": lambda q: float("nan")}
+    adl, sl, sa = np.abs(dl[u]), float(dl[u].std()), float(da[u].std())
+    rho = float(np.corrcoef(da[u], dl[u])[0, 1])
+    den = np.sqrt(8 / np.pi + s ** 2 * sa ** 2 * (1 - rho ** 2))
+    tilt = s * rho * sa / sl
+
+    def p_longer(g: float) -> float:
+        return float(pi0 / 2 + (1 - pi0) * norm.cdf(adl * (g + tilt) / den).mean())
+
+    def gamma_for(q: float) -> float:
+        if q >= 1 - pi0 / 2 or p_longer(0.0) >= q:
+            return float("nan")
+        lo, hi = 0.0, 1.0
+        while p_longer(hi) < q and hi < 1e4:
+            hi *= 2
+        for _ in range(60):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if p_longer(mid) < q else (lo, mid)
+        return float((lo + hi) / 2)
+
+    return {"pi0": pi0, "rho_untied": rho, "p_longer": p_longer, "gamma_for": gamma_for}
+
+
 def cache_report(cfg: Dict, max_prompts: int = 2000, planned: List[Dict] | None = None, out_path: str | None = None) -> Dict:
     from ..prefgen.build import load_cache
 
@@ -116,6 +147,17 @@ def cache_report(cfg: Dict, max_prompts: int = 2000, planned: List[Dict] | None 
                                for c in planned if set(c) == {"gamma"}}
     gamma_half = float(np.sqrt(8 / np.pi + s ** 2 * sd_da ** 2) / sd_dlen) if sd_dlen > 0 else float("nan")
     rep["informative_gamma_range_theory"] = {"gamma_half": gamma_half, "P_longer_0.55_to_0.85": [0.158 * gamma_half, 1.963 * gamma_half]}
+
+    # Tie-aware law (amendment 2026-12-04b, after the pilot falsified the Gaussian form E3.1): responses cut at
+    # max_new_tokens tie exactly, so a fraction pi0 of pairs has delta length = 0 and P(longer) = 1/2 there whatever
+    # gamma is.  Ceiling: P(longer) <= 1 - pi0/2.  On untied pairs, condition on |delta L| and keep the probit step:
+    # P(longer) = pi0/2 + (1-pi0) E_untied[ Phi( |dL| (gamma + s rho sd_a / sd_L) / sqrt(8/pi + s^2 sd_a^2 (1-rho^2)) ) ].
+    law = length_law_tie_aware(np.asarray(dl), np.asarray(da), s)
+    rep["length_law_tie_aware"] = {"pi0_tied_pairs": law["pi0"], "ceiling_P_longer": 1 - law["pi0"] / 2,
+                                   "check": {str(c["gamma"]): {"predicted_P_longer": law["p_longer"](float(c["gamma"])),
+                                                               "measured_P_longer": cells[json.dumps(c, sort_keys=True)]["P_label_is_longer"]}
+                                             for c in planned if set(c) == {"gamma"}},
+                                   "gamma_for_P_longer": {str(q): law["gamma_for"](q) for q in (0.55, 0.6, 0.65, 0.7, 0.75, 0.8)}}
 
     # gamma in standardised units: gamma * SD(length diff) relative to SD(reward diff).  Ratio 1 = length moves the
     # logit as much as the true reward does; the informative range is roughly 0.1 to 3.

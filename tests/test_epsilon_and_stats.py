@@ -104,3 +104,25 @@ if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):
             fn(); print("ok", name)
+
+
+def test_length_law_tie_aware_ceiling_and_accuracy():
+    """theory.md T3.4: ties cap P(longer) at 1 - pi0/2, and the law matches the exact expectation with heavy ties."""
+    import numpy as np
+    from src.analysis.cache_report import length_law_tie_aware
+
+    rng = np.random.default_rng(0)
+    n, s = 40000, 2.0
+    dl = np.round(rng.laplace(0, 50, n))
+    dl[rng.random(n) < 0.3] = 0.0                      # truncation ties
+    da = rng.normal(0, 0.8, n)
+    law = length_law_tie_aware(dl, da, s)
+    assert abs(law["pi0"] - np.mean(dl == 0)) < 1e-12
+    for g in (0.0, 0.01, 0.05, 0.3, 5.0):
+        p = 1 / (1 + np.exp(-np.clip(s * da + g * dl, -50, 50)))
+        exact = np.where(dl > 0, p, np.where(dl < 0, 1 - p, 0.5)).mean()
+        assert exact <= 1 - law["pi0"] / 2 + 1e-12
+        assert abs(law["p_longer"](g) - exact) < 0.01, (g, law["p_longer"](g), exact)
+    q = law["gamma_for"](0.7)
+    assert abs(law["p_longer"](q) - 0.7) < 1e-6
+    assert np.isnan(law["gamma_for"](0.9))            # above the ceiling

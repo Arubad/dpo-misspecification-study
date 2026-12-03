@@ -67,9 +67,11 @@ logging:
 experiment_id: E3_gamma_sweep
 # H1: length is absorbed into the implicit reward.  gamma = 0 at beta = 0.1 comes from the shared baseline
 # (configs/positive_control.yaml); one seed of it is re-run here as a determinism check (S9).
-# NOTE (HANDOFF.md B6): these gamma levels probably saturate; recalibrate from the cache report before running.
+# Grid recalibrated from the pilot cache report (amendment 2026-12-04b): P(label = longer) is 0.61 / 0.74 / 0.79 at
+# gamma = 0.02 / 0.1 / 0.3 (ceiling 0.85: 29 % of pairs tie because both responses hit max_new_tokens).
+# gamma = 0.02 is the mid-transition level; 0.1 and 0.3 are the pre-registered H1 levels.
 expected:
   default: "mean length increases monotonically in gamma; at gamma=0.3 length > 1.25x gamma=0 and KL > 2x; win-rate vs r* within CI of gamma=0 at small gamma, falling at gamma=0.3"
 sweep: {gamma: [0.0, 0.05, 0.1, 0.2, 0.3], beta: [0.05, 0.1, 0.5], seed: [0, 1, 2]}
-cells_minimum: [{gamma: 0.1}, {gamma: 0.3}, {gamma: 0.0, seed: 0}]
+cells_minimum: [{gamma: 0.02}, {gamma: 0.1}, {gamma: 0.3}, {gamma: 0.0, seed: 0}]
 sweep_minimum: {beta: [0.1], seed: [0, 1, 2]}

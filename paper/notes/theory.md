@@ -389,6 +389,34 @@ Define γ_½ = √(8/π + 2s²)/σ_L (the γ at which P(longer) = 0.75 when ρ_L
 
 Plug the cache report's σ_L and corr(Δr\*, ΔL) into the formula to set the grid. The testbed's "0.005–0.05" is this range at σ_L = 83, slightly conservative at the top.
 
+### T3.4 Truncation ties and the length ceiling (added 2026-12-04 after the pilot cache; amendment 2026-12-04b)
+
+**What the pilot showed.** On the 150-prompt pilot cache (same decoding as the real cache), the Gaussian law T3.3 over-predicts P(longer) by 0.03 at γ = 0.01, 0.12 at γ = 0.05 and 0.17 at γ = 0.3. Registered prediction E3.1 is therefore **falsified on the pilot** (its falsifier, "off by more than 0.02 at any γ", is met from γ = 0.01 up). The cause is the generation cap: 33 % of responses stop at max_new_tokens = 256, so 29 % of within-prompt pairs have ΔL = 0 exactly (in 84 % of those both responses were cut off), and ΔL is far from Gaussian (kurtosis 6.2; E|ΔL|/SD(ΔL) = 0.58 against 0.80 for a Gaussian).
+
+**Proposition (tie-aware law).** Let π₀ = P(ΔL = 0) over within-prompt pairs. On a tied pair the label carries no length information, so P(label = longer) = ½ by convention, at every γ. Hence, for every γ and any reward distribution,
+
+  P(longer) ≤ 1 − π₀/2.
+
+On untied pairs, condition on |ΔL|; with Δa's regression on ΔL linear (slope ρσ_a/σ_L, residual SD σ_a√(1−ρ²)) and the probit step of T3.3,
+
+  P(longer) = π₀/2 + (1 − π₀)·E_untied Φ( |ΔL|·(γ + sρσ_a/σ_L) / √(8/π + s²σ_a²(1 − ρ²)) ),
+
+with σ_L, σ_a, ρ taken over untied pairs and the expectation over the empirical |ΔL|. No parameter is fitted.
+
+*Proof.* The first claim: the length term γΔL vanishes on tied pairs, so each contributes exactly ½; untied pairs contribute at most 1. The formula: as in T3.3, but without averaging |ΔL| against a Gaussian law. ∎
+
+**Pilot check** (`cache_report.length_law_tie_aware`; π₀ = 0.291, ceiling 0.854):
+
+| γ | 0 | 0.005 | 0.01 | 0.02 | 0.05 | 0.1 | 0.2 | 0.3 |
+|---|---|---|---|---|---|---|---|---|
+| measured | 0.511 | 0.541 | 0.568 | 0.612 | 0.690 | 0.742 | 0.780 | 0.797 |
+| tie-aware law | 0.504 | 0.536 | 0.566 | 0.613 | 0.688 | 0.737 | 0.775 | 0.793 |
+| Gaussian law (T3.3) | 0.505 | 0.552 | 0.597 | 0.675 | 0.814 | 0.897 | 0.947 | 0.965 |
+
+Largest error of the tie-aware law: 0.007 (at γ = 0, where the residual is the small reward–length correlation).
+
+**Consequence for the design.** The generation cap, not γ, bounds how length-driven labels can get: no γ pushes P(longer) above 0.85 on this cache, and the length gradient comes only from the 71 % of untied pairs. P(longer) = 0.55 / 0.60 / 0.65 / 0.70 / 0.75 / 0.80 at γ = 0.007 / 0.017 / 0.031 / 0.059 / 0.125 / 0.357. The same cap bounds the evaluated length (max_new_tokens = 256 at evaluation too), which matters for H1's +25 % threshold: the pilot's mean length is 151 tokens and 33 % of samples already sit at the cap.
+
 ---
 
 ## T4. The policy-class gap
@@ -534,6 +562,16 @@ E0.5 with E4.1 is the paper's point in one line: the control and the mixture are
 | E3.6 | Mean length increases with γ and saturates with the labels, tracking P(longer) rather than γ: the increments from γ = 0.1 to 0.3 are under a quarter of the increment from 0 to 0.1 | T3.3 (labels change by 0.08 in P(longer) against 0.38) | Length keeps growing proportionally to γ beyond 0.1 |
 
 H1's confirmation threshold (+25 % length at γ = 0.3) is not predicted by this theory in either direction; it depends on optimisation and the 256-token cap.
+
+**Status after the pilot cache (2026-12-04, amendment 2026-12-04b).** E3.1 is falsified on the pilot (T3.4) and will be reported as such, together with its value on the full cache. Added, registered before the full cache report and before any E3 run:
+
+| # | Prediction | Basis | Falsified if |
+|---|---|---|---|
+| E3.1′ | On the full cache, the tie-aware law (T3.4) matches the measured fraction of "longer" labels within ±0.01 at every γ in the report's grid | T3.4 | Off by more than 0.02 at any γ |
+| E3.7 | On the full cache, π₀ = 0.29 ± 0.04 and the measured P(longer) never exceeds 1 − π₀/2 (an identity given ties; the content is that π₀ transfers from the 150-prompt pilot) | T3.4 | π₀ outside [0.25, 0.33] |
+| E3.8 | Trained length gain over γ = 0 is ordered like the label shift P(longer) − P(longer)(0) on the run grid {0.02, 0.1, 0.3} (pilot values 0.10, 0.23, 0.29): Spearman over the three level means = 1, and the ratio of gains (γ = 0.3 vs 0.1) is below 1.6 (label-shift ratio 1.24; γ ratio 3) | T3.3–T3.4, gradient ∝ label imbalance in the one-epoch regime | Gain ratio (0.3 vs 0.1) above 2, or gains not ordered |
+
+E3.4 is not testable on the minimum grid (γ = 0.2 is not run) and is reported as untested. E3.5's grid is superseded by T3.4's numbers. E3.6 stands as registered; with the pilot's label fractions the label-shift ratio it relies on is 0.24 (0.055 against 0.231), so it is now a borderline prediction.
 
 ### E4. Mixture sweep and BT twin
 

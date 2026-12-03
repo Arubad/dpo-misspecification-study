@@ -29,3 +29,25 @@ The owner asked for the study to be run end to end overnight: take the recommend
 **Kaggle:** smoke v2 and the pilot are still running (CPU). The full cache build (GPU) is queued; it looks like Kaggle limits concurrent sessions, and the CLI cannot cancel a running kernel.
 
 **01:42: smoke v2 passes on Kaggle (CPU).** 24/24 unit tests; cache, ε (single annotator 3e-17, mixture 4e-4), cache report; all 8 training cell types (DPO, mixture, η, γ, R-DPO, restricted DPO, AuxDPO restricted and mixture) train and evaluate; AuxDPO offsets move; `analyze` runs every test. The positive-control gate correctly reports FAILED after 12 steps on 16 prompts. CPU training cost about 4 s per pair on Kaggle's 4 cores.
+
+## 2026-12-04, 02:47: pilot cache report
+
+`01_pilot_cache` finished on Kaggle CPU (about 2 h 20 min for 150 prompts × 4 samples, generation plus reward scoring). Its report was produced by the older code, so the new report was re-run locally on the downloaded pilot cache (`results_pilot/cache/responses.parquet`, 600 responses).
+
+- **Length:** mean 151 tokens, median 151, **33 % of responses cut off at 256 tokens**; within-prompt SD 48 tokens; SD of pair length differences 67.
+- **Ties:** 29 % of within-prompt pairs have exactly equal length (84 % of them because both responses hit the cap). Labels on those pairs carry no length information whatever γ is, so **P(label = longer) can never exceed 1 − 0.29/2 = 0.85**.
+- **Registered prediction E3.1 (Gaussian length law) fails on the pilot:** it over-predicts P(longer) by 0.03 at γ = 0.01 and 0.17 at γ = 0.3. A tie-aware version (theory.md T3.4, no fitted parameters) matches within 0.007 at every γ:
+
+  | γ | 0 | 0.005 | 0.01 | 0.02 | 0.05 | 0.1 | 0.2 | 0.3 |
+  |---|---|---|---|---|---|---|---|---|
+  | measured P(longer) | 0.511 | 0.541 | 0.568 | 0.612 | 0.690 | 0.742 | 0.780 | 0.797 |
+  | tie-aware law | 0.504 | 0.536 | 0.566 | 0.613 | 0.688 | 0.737 | 0.775 | 0.793 |
+  | Gaussian law (E3.1) | 0.505 | 0.552 | 0.597 | 0.675 | 0.814 | 0.897 | 0.947 | 0.965 |
+
+- **Label agreement with the majority annotator** falls from 0.72 (γ = 0) to 0.60 (γ = 0.3). Mixture cells barely change it (0.71 at m = 0.5), which is expected: the minority shares the majority's r\* term.
+- **ε on the pilot** (per-prompt KL to BT): m = 0.1 → 4.0e-5, 0.2 → 1.2e-4, 0.35 → 2.4e-4, 0.5 → 3.4e-4, 0.8 → 2.8e-4; K = 3 at m = 0.5 → 8.9e-4; η = 0.1 control → 6.1e-4. As theory predicted (E0.5, E4), the control and the K = 3 mixture are further from BT than the m = 0.5 mixture, and m = 0.8 is closer to BT than m = 0.5. (Absolute ε here is about a tenth of the testbed values in theory.md E0.5, because the cached within-prompt reward spread is small: SD of z(r*) within prompt 0.56.)
+- **Decision [delegated] (amendment 2026-12-04b):** E3 runs γ ∈ {0.02, 0.1, 0.3} × 3 seeds plus the γ = 0 determinism run. γ = 0.1 and 0.3 stay as pre-registered for H1; γ = 0.02 adds a point below saturation. New registered predictions E3.1′, E3.7, E3.8 (theory.md, end of E3).
+- **Small theoretical note:** the length ceiling 1 − π₀/2 holds for any loss and any annotator that only uses length differences; how length-driven the labels can get is set by the decoding cap, not by γ. With the cap also applied at evaluation, H1's +25 % length threshold has limited headroom (mean 151, cap 256).
+
+`02_build_cache` (GPU, full 5,000-prompt cache) started on Kaggle after the pilot finished.
+- Pilot cache report (recomputed locally with the current code): `paper/notes/data/pilot_cache_report.json`.
