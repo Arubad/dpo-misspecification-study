@@ -66,3 +66,5 @@ Because DPO sees labels only through the Borda vector (Thm A), what each label c
 | m = 0.8 | 2.8e-4 | 0.63 | 0.130 |
 
 ε and the predicted damage are rank-correlated −0.56 across these cells, so E4 can separate "distance from BT" from "target tilt" as the cause of damage. Registered as E4.10–E4.11 (amendment 2026-12-04c). One earlier prediction is expected to miss: E4.9 said the symmetric three-annotator mixture has tilt 0 ± 0.03, but with the cache's reward–sentiment correlation (0.16) its target tilt is −0.06.
+
+**Testbed check of the mechanism (CPU, 30 s; `paper/notes/theory_checks/check_severity_tabular.py`).** In a tabular world matched to the pilot's statistics, the label-only predicted deficit 1 − cos(target, r\*) predicts each cell's relative r\*-gain loss in size, not just in order: m = 0.5 predicted 0.065, measured 0.067–0.074; m = 0.8 predicted 0.153, measured 0.150–0.158; across the six cells Spearman with the deficit is 0.94–1.0, with ε −0.54 to −0.71, in all three regimes (near the reference, at the optimum, and one epoch of sampled labels with an MLP policy). Written up in theory.md under "Label-only target geometry".

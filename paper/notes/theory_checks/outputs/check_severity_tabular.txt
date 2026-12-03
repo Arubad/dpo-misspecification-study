@@ -1,0 +1,19 @@
+baseline {'eps': -0.0, 'pred_deficit': 0.0, 'pred_deficit_opt': 0.0, 'borda_tilt': -0.00499, 'gain_near': 0.04708, 'kl_near': 0.00818, 'gain_opt': 0.58326, 'kl_opt': 1.50951, 'gain_sgd': 0.57801, 'gain_sgd_sd': 0.00033, 'tilt_sgd': 0.03539}
+eta0.1 {'eps': 0.00055, 'pred_deficit': 0.0, 'pred_deficit_opt': 0.00536, 'borda_tilt': -0.00499, 'gain_near': 0.04703, 'kl_near': 0.00814, 'gain_opt': 0.57835, 'kl_opt': 1.42632, 'gain_sgd': 0.57162, 'gain_sgd_sd': 0.00122, 'tilt_sgd': 0.03461}
+m0.2 {'eps': 0.00014, 'pred_deficit': 0.00997, 'pred_deficit_opt': 0.01094, 'borda_tilt': 0.16157, 'gain_near': 0.04655, 'kl_near': 0.00819, 'gain_opt': 0.57695, 'kl_opt': 1.50067, 'gain_sgd': 0.57046, 'gain_sgd_sd': 0.00168, 'tilt_sgd': 0.1838}
+m0.5 {'eps': 0.00045, 'pred_deficit': 0.06485, 'pred_deficit_opt': 0.06015, 'borda_tilt': 0.43975, 'gain_near': 0.04391, 'kl_near': 0.00822, 'gain_opt': 0.54183, 'kl_opt': 1.50502, 'gain_sgd': 0.53621, 'gain_sgd_sd': 0.00213, 'tilt_sgd': 0.47292}
+m0.5_twin {'eps': -0.0, 'pred_deficit': 0.06485, 'pred_deficit_opt': 0.06015, 'borda_tilt': 0.43975, 'gain_near': 0.04391, 'kl_near': 0.00822, 'gain_opt': 0.54183, 'kl_opt': 1.50502, 'gain_sgd': 0.53529, 'gain_sgd_sd': 0.00238, 'tilt_sgd': 0.47999}
+m0.8 {'eps': 0.00036, 'pred_deficit': 0.1526, 'pred_deficit_opt': 0.13761, 'borda_tilt': 0.75855, 'gain_near': 0.03965, 'kl_near': 0.00829, 'gain_opt': 0.49273, 'kl_opt': 1.53539, 'gain_sgd': 0.49111, 'gain_sgd_sd': 0.00303, 'tilt_sgd': 0.7655}
+K3_m0.5 {'eps': 0.00107, 'pred_deficit': -0.00012, 'pred_deficit_opt': 0.00694, 'borda_tilt': -0.02942, 'gain_near': 0.04709, 'kl_near': 0.00812, 'gain_opt': 0.57985, 'kl_opt': 1.46623, 'gain_sgd': 0.57707, 'gain_sgd_sd': 0.0003, 'tilt_sgd': 0.00948}
+
+cell             eps    pred loss_near  loss_opt  loss_sgd  tilt_B tilt_sgd
+eta0.1      5.48e-04  0.0000    0.0011    0.0084    0.0111  -0.005    0.035
+m0.2        1.40e-04  0.0100    0.0113    0.0108    0.0131   0.162    0.184
+m0.5        4.46e-04  0.0648    0.0673    0.0710    0.0723   0.440    0.473
+m0.5_twin  -8.47e-18  0.0648    0.0673    0.0710    0.0739   0.440    0.480
+m0.8        3.58e-04  0.1526    0.1578    0.1552    0.1503   0.759    0.765
+K3_m0.5     1.07e-03 -0.0001   -0.0002    0.0058    0.0016  -0.029    0.009
+near spearman(loss, pred_deficit) = 1.0  spearman(loss, eps) = -0.543
+opt spearman(loss, pred_deficit) = 0.943  spearman(loss, eps) = -0.714
+sgd spearman(loss, pred_deficit) = 0.943  spearman(loss, eps) = -0.714
+baseline sgd gain SE / gain: 0.0006  kl near/opt/sgd-free: 0.0082 1.51

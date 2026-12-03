@@ -632,6 +632,19 @@ Registered before the full cache report and before any training (the full cache'
 | E4.10 | Across the six label cells, measured r\*-loss (and win-rate loss) against the baseline is rank-ordered by the predicted deficit, not by ε: Spearman(loss, deficit) > Spearman(loss, ε); loss(m = 0.8) > loss(m = 0.5); loss(K = 3) and loss(η) < loss(m = 0.5) | Thm A, T2.5(a) | Spearman with ε above Spearman with the deficit for r\*-loss, or loss(m = 0.8) < loss(m = 0.5) with a CI excluding 0 |
 | E4.11 | Each cell's measured implied_tilt_f lies within ±0.10 of the full cache's Borda tilt (pilot: 0.14 / 0.37 / 0.37 / 0.63 / −0.06 / −0.01 for m = 0.2 / 0.5 / twin / 0.8 / K = 3 / η). Risk: if sentiment is easier for LoRA to learn than r\*, measured tilts will sit above the target's; that would itself be a finding (the policy follows the target direction weighted by feature learnability) | Thm A; one-epoch regime moves along the Borda gradient | Two or more cells outside the band in the same direction |
 
+**Testbed check of E4.10's mechanism** (`theory_checks/check_severity_tabular.py`, output in `outputs/`; world matched to the pilot: within-prompt SD 0.56 / 0.51, corr 0.16, K = 4, s = 2, β = 0.1, 3,000 prompts). Relative r\*-gain loss 1 − gain(cell)/gain(baseline) in three regimes: a short full-batch run (near the reference, KL 0.008), the population optimum (KL 1.5), and one epoch of sampled labels on 3 of 6 pairs with an MLP policy on (z r\*, z f, length), 4 seeds:
+
+| cell | ε | predicted deficit | loss near ref | loss at optimum | loss, sampled + MLP |
+|---|---|---|---|---|---|
+| η = 0.1 | 5.5e-4 | 0.000 | 0.001 | 0.008 | 0.011 |
+| m = 0.2 | 1.4e-4 | 0.010 | 0.011 | 0.011 | 0.013 |
+| m = 0.5 | 4.5e-4 | 0.065 | 0.067 | 0.071 | 0.072 |
+| m = 0.5 twin | 0 | 0.065 | 0.067 | 0.071 | 0.074 |
+| m = 0.8 | 3.6e-4 | 0.153 | 0.158 | 0.155 | 0.150 |
+| K = 3, m = 0.5 | 1.1e-3 | 0.000 | 0.000 | 0.006 | 0.002 |
+
+Spearman(loss, predicted deficit) = 1.00 / 0.94 / 0.94; Spearman(loss, ε) = −0.54 / −0.71 / −0.71. The label-only deficit is not only the right ordering but close to the right size (within 10–20 % on the tilted cells). What is left over is the small cost of noise that is not tilt: flip noise and the K = 3 mixture lose 0.5–1 % at the optimum through attenuation, which the near-reference cosine cannot see. The sampled-label MLP's tilt sits 0.02–0.04 above the Borda tilt, inside E4.11's band.
+
 ## Open points and things to verify before writing the paper
 
 1. Loss forms of SLiC-HF, the GPO family (Tang et al. 2402.05749), ROPO, SimPO and f-DPO are quoted from memory. Check each g(x) against the papers. The SimPO row in particular contradicts `literature_audit.md` C4.1.
