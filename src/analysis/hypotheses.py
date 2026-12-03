@@ -202,14 +202,20 @@ def twin_comparison(rows: List[Dict], beta: float = 0.1) -> Dict:
     """Secondary (needs the bt_twin cells): mixture vs its BT projection at each minority mass.
 
     Same target, epsilon = 0 for the twin.  loss(mixture) ~ loss(twin) means the damage is target shift inside
-    the BT family; loss(mixture) > loss(twin) is an effect of leaving the BT family."""
+    the BT family; loss(mixture) > loss(twin) is an effect of leaving the BT family.  Reported per algorithm:
+    for dpo the prediction is "no difference" (Borda sufficiency); for losses whose odd part is not linear
+    (hinge, exp) a difference is predicted (paper/notes/theory.md).  dpo keys are the bare mass, others "alg:m"."""
     out = {}
-    for m in sorted({float(_factors(r)["minority_mass"]) for r in rows if _factors(r).get("bt_twin")}):
-        mx = select(rows, beta=beta, minority_mass=m, bt_twin=False, algorithm="dpo", capacity="full")
-        tw = select(rows, beta=beta, minority_mass=m, bt_twin=True, algorithm="dpo", capacity="full")
-        if mx and tw:
-            out[str(m)] = {"win_rate_mixture_minus_twin": diff_ci(mx, tw), "rstar_delta_mixture_minus_twin": diff_ci(mx, tw, "per_prompt_rstar_delta"),
-                           "rank_acc_mixture": float(np.mean([r.get("rank_acc_majority", np.nan) for r in mx])), "rank_acc_twin": float(np.mean([r.get("rank_acc_majority", np.nan) for r in tw]))}
+    twins = [r for r in rows if _factors(r).get("bt_twin")]
+    for alg in sorted({_factors(r).get("algorithm", "dpo") for r in twins}):
+        for m in sorted({float(_factors(r)["minority_mass"]) for r in twins if _factors(r).get("algorithm", "dpo") == alg}):
+            mx = select(rows, beta=beta, minority_mass=m, bt_twin=False, algorithm=alg, capacity="full")
+            tw = select(rows, beta=beta, minority_mass=m, bt_twin=True, algorithm=alg, capacity="full")
+            if mx and tw:
+                key = str(m) if alg == "dpo" else f"{alg}:{m}"
+                out[key] = {"win_rate_mixture_minus_twin": diff_ci(mx, tw), "rstar_delta_mixture_minus_twin": diff_ci(mx, tw, "per_prompt_rstar_delta"),
+                            "rank_acc_mixture": float(np.mean([r.get("rank_acc_majority", np.nan) for r in mx])), "rank_acc_twin": float(np.mean([r.get("rank_acc_majority", np.nan) for r in tw])),
+                            "implied_tilt_f_mixture": float(np.nanmean([r.get("implied_tilt_f", np.nan) for r in mx])), "implied_tilt_f_twin": float(np.nanmean([r.get("implied_tilt_f", np.nan) for r in tw]))}
     return out
 
 
