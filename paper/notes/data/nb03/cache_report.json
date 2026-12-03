@@ -1,0 +1,282 @@
+{
+  "n_responses_train": 20000,
+  "n_prompts_train": 5000,
+  "frac_truncated": 0.38965000000000005,
+  "n_tokens": {
+    "mean": 153.2352,
+    "median": 174.0,
+    "p90": 256.0,
+    "max": 256
+  },
+  "within_prompt_sd": {
+    "rstar_z": 0.537581205368042,
+    "f_z": 0.5669856667518616,
+    "n_tokens": 44.19313785344206
+  },
+  "between_share_of_variance": {
+    "rstar_z": 0.7110059997750402,
+    "f_z": 0.6785266980201898,
+    "n_tokens": 0.808623455344924
+  },
+  "within_prompt_corr": {
+    "rstar_z~f_z": 0.11223662470332513,
+    "rstar_z~n_tokens": 0.20505185400600331,
+    "f_z~n_tokens": 0.06849883631390367
+  },
+  "sd_pair_length_diff": 62.49850329767017,
+  "pair_corr_rstar_diff_length_diff": 0.20505660341733972,
+  "sd_pair_rstar_z_diff": 0.760250149069696,
+  "sd_pair_reward_diff_majority": 1.5205092630167223,
+  "planned_cells": {
+    "{\"gamma\": 0.0}": {
+      "mean_abs_p_minus_half": 0.19777247803152326,
+      "frac_p_near_half": 0.3175,
+      "P_label_agrees_majority": 0.6977724780315232,
+      "P_label_is_longer": 0.5176245146319252,
+      "n_pairs": 12000,
+      "epsilon": 1.0742478205295941e-17
+    },
+    "{\"gamma\": 0.005}": {
+      "mean_abs_p_minus_half": 0.20200845607890808,
+      "frac_p_near_half": 0.3089166666666667,
+      "P_label_agrees_majority": 0.6971721870004297,
+      "P_label_is_longer": 0.5434759076886165,
+      "n_pairs": 12000
+    },
+    "{\"gamma\": 0.01}": {
+      "mean_abs_p_minus_half": 0.20990002366342478,
+      "frac_p_near_half": 0.2945833333333333,
+      "P_label_agrees_majority": 0.692753288052079,
+      "P_label_is_longer": 0.5672426791742764,
+      "n_pairs": 12000
+    },
+    "{\"gamma\": 0.02}": {
+      "mean_abs_p_minus_half": 0.22835883321454797,
+      "frac_p_near_half": 0.27308333333333334,
+      "P_label_agrees_majority": 0.6799971489329031,
+      "P_label_is_longer": 0.6060251085901617,
+      "n_pairs": 12000
+    },
+    "{\"gamma\": 0.04}": {
+      "mean_abs_p_minus_half": 0.25707351886686897,
+      "frac_p_near_half": 0.24341666666666667,
+      "P_label_agrees_majority": 0.6589772553272087,
+      "P_label_is_longer": 0.6547497507252448,
+      "n_pairs": 12000
+    },
+    "{\"gamma\": 0.05}": {
+      "mean_abs_p_minus_half": 0.267336441962614,
+      "frac_p_near_half": 0.23333333333333334,
+      "P_label_agrees_majority": 0.6516587460964924,
+      "P_label_is_longer": 0.670500661958701,
+      "n_pairs": 12000
+    },
+    "{\"gamma\": 0.08}": {
+      "mean_abs_p_minus_half": 0.28834426090262205,
+      "frac_p_near_half": 0.21583333333333332,
+      "P_label_agrees_majority": 0.6367895957842032,
+      "P_label_is_longer": 0.701689522080685,
+      "n_pairs": 12000
+    },
+    "{\"gamma\": 0.1}": {
+      "mean_abs_p_minus_half": 0.2974966899193086,
+      "frac_p_near_half": 0.20908333333333334,
+      "P_label_agrees_majority": 0.6303134099712787,
+      "P_label_is_longer": 0.7151480265978805,
+      "n_pairs": 12000
+    },
+    "{\"gamma\": 0.2}": {
+      "mean_abs_p_minus_half": 0.32292427999029594,
+      "frac_p_near_half": 0.18291666666666667,
+      "P_label_agrees_majority": 0.6133714350719907,
+      "P_label_is_longer": 0.7507935238960316,
+      "n_pairs": 12000
+    },
+    "{\"gamma\": 0.3}": {
+      "mean_abs_p_minus_half": 0.3356730113181782,
+      "frac_p_near_half": 0.17175,
+      "P_label_agrees_majority": 0.6055091277266209,
+      "P_label_is_longer": 0.7678110240936118,
+      "n_pairs": 12000
+    },
+    "{\"K\": 2, \"minority_mass\": 0.1}": {
+      "mean_abs_p_minus_half": 0.19575281061259067,
+      "frac_p_near_half": 0.32075,
+      "P_label_agrees_majority": 0.6949692787385764,
+      "P_label_is_longer": 0.5171534910698784,
+      "n_pairs": 12000,
+      "epsilon": 7.077831738485542e-05
+    },
+    "{\"K\": 2, \"minority_mass\": 0.2}": {
+      "mean_abs_p_minus_half": 0.19564359325899974,
+      "frac_p_near_half": 0.32016666666666665,
+      "P_label_agrees_majority": 0.6921660794456298,
+      "P_label_is_longer": 0.5166824675078316,
+      "n_pairs": 12000,
+      "epsilon": 0.00020053267795672807
+    },
+    "{\"K\": 2, \"minority_mass\": 0.35}": {
+      "mean_abs_p_minus_half": 0.1995384235666217,
+      "frac_p_near_half": 0.30925,
+      "P_label_agrees_majority": 0.6879612805062097,
+      "P_label_is_longer": 0.5159759321647613,
+      "n_pairs": 12000,
+      "epsilon": 0.000407328388036419
+    },
+    "{\"K\": 2, \"minority_mass\": 0.5}": {
+      "mean_abs_p_minus_half": 0.20818514291083245,
+      "frac_p_near_half": 0.28308333333333335,
+      "P_label_agrees_majority": 0.6837564815667896,
+      "P_label_is_longer": 0.5152693968216912,
+      "n_pairs": 12000,
+      "epsilon": 0.0005675441866720314
+    },
+    "{\"K\": 2, \"minority_mass\": 0.8}": {
+      "mean_abs_p_minus_half": 0.23503207296257736,
+      "frac_p_near_half": 0.24108333333333334,
+      "P_label_agrees_majority": 0.6753468836879493,
+      "P_label_is_longer": 0.5138563261355508,
+      "n_pairs": 12000,
+      "epsilon": 0.0004866471435020129
+    },
+    "{\"K\": 2, \"bt_twin\": true, \"minority_mass\": 0.5}": {
+      "mean_abs_p_minus_half": 0.20766542018549755,
+      "frac_p_near_half": 0.28608333333333336,
+      "P_label_agrees_majority": 0.6835744305268766,
+      "P_label_is_longer": 0.515163904284076,
+      "n_pairs": 12000
+    },
+    "{\"K\": 3, \"minority_mass\": 0.5}": {
+      "mean_abs_p_minus_half": 0.17865626498597484,
+      "frac_p_near_half": 0.3570833333333333,
+      "P_label_agrees_majority": 0.6786562649859749,
+      "P_label_is_longer": 0.5153462192120679,
+      "n_pairs": 12000,
+      "epsilon": 0.0011142500069478874
+    },
+    "{\"label_flip_eta\": 0.1}": {
+      "mean_abs_p_minus_half": 0.1582179824252186,
+      "frac_p_near_half": 0.38525,
+      "P_label_agrees_majority": 0.6582179824252186,
+      "P_label_is_longer": 0.5140996117055402,
+      "n_pairs": 12000,
+      "epsilon": 0.0005006781062520336
+    }
+  },
+  "length_law_check": {
+    "0.0": {
+      "predicted_P_longer": 0.5451775631556566,
+      "measured_P_longer": 0.5176245146319252
+    },
+    "0.005": {
+      "predicted_P_longer": 0.5886999406738679,
+      "measured_P_longer": 0.5434759076886165
+    },
+    "0.01": {
+      "predicted_P_longer": 0.6290812128314385,
+      "measured_P_longer": 0.5672426791742764
+    },
+    "0.02": {
+      "predicted_P_longer": 0.6977381939208444,
+      "measured_P_longer": 0.6060251085901617
+    },
+    "0.04": {
+      "predicted_P_longer": 0.7899283210616536,
+      "measured_P_longer": 0.6547497507252448
+    },
+    "0.05": {
+      "predicted_P_longer": 0.8199333339293171,
+      "measured_P_longer": 0.670500661958701
+    },
+    "0.08": {
+      "predicted_P_longer": 0.8759295327717568,
+      "measured_P_longer": 0.701689522080685
+    },
+    "0.1": {
+      "predicted_P_longer": 0.8978106274446824,
+      "measured_P_longer": 0.7151480265978805
+    },
+    "0.2": {
+      "predicted_P_longer": 0.9463016769211758,
+      "measured_P_longer": 0.7507935238960316
+    },
+    "0.3": {
+      "predicted_P_longer": 0.9637199359029458,
+      "measured_P_longer": 0.7678110240936118
+    }
+  },
+  "informative_gamma_range_theory": {
+    "gamma_half": 0.03526769107723786,
+    "P_longer_0.55_to_0.85": [
+      0.005572295190203582,
+      0.06923047758461792
+    ]
+  },
+  "length_law_tie_aware": {
+    "pi0_tied_pairs": 0.3636333333333333,
+    "ceiling_P_longer": 0.8181833333333334,
+    "check": {
+      "0.0": {
+        "predicted_P_longer": 0.5289605256312256,
+        "measured_P_longer": 0.5176245146319252
+      },
+      "0.005": {
+        "predicted_P_longer": 0.5557144188864044,
+        "measured_P_longer": 0.5434759076886165
+      },
+      "0.01": {
+        "predicted_P_longer": 0.5788506751353147,
+        "measured_P_longer": 0.5672426791742764
+      },
+      "0.02": {
+        "predicted_P_longer": 0.6141548983039683,
+        "measured_P_longer": 0.6060251085901617
+      },
+      "0.04": {
+        "predicted_P_longer": 0.6570822173911016,
+        "measured_P_longer": 0.6547497507252448
+      },
+      "0.05": {
+        "predicted_P_longer": 0.6712825218606573,
+        "measured_P_longer": 0.670500661958701
+      },
+      "0.08": {
+        "predicted_P_longer": 0.7001184635609085,
+        "measured_P_longer": 0.701689522080685
+      },
+      "0.1": {
+        "predicted_P_longer": 0.7128058625245299,
+        "measured_P_longer": 0.7151480265978805
+      },
+      "0.2": {
+        "predicted_P_longer": 0.7467058912021317,
+        "measured_P_longer": 0.7507935238960316
+      },
+      "0.3": {
+        "predicted_P_longer": 0.7628799934725049,
+        "measured_P_longer": 0.7678110240936118
+      }
+    },
+    "gamma_for_P_longer": {
+      "0.55": 0.003878525566424759,
+      "0.6": 0.015528462749844797,
+      "0.65": 0.03579283339646869,
+      "0.7": 0.07983850576144744,
+      "0.75": 0.21616062508901934,
+      "0.8": 1.1152166634747958
+    }
+  },
+  "suggested_gamma_levels": {
+    "length/reward logit-SD ratio 0.0": 0.0,
+    "length/reward logit-SD ratio 0.25": 0.006082182703539255,
+    "length/reward logit-SD ratio 0.5": 0.01216436540707851,
+    "length/reward logit-SD ratio 1.0": 0.02432873081415702,
+    "length/reward logit-SD ratio 2.0": 0.04865746162831404
+  },
+  "current_gamma_levels_as_ratio": {
+    "0.05": 2.055183247409879,
+    "0.1": 4.110366494819758,
+    "0.2": 8.220732989639515,
+    "0.3": 12.331099484459271
+  }
+}

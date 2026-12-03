@@ -1,0 +1,112 @@
+{
+  "m=0.2|K=2|eta=0|twin=0": {
+    "n_prompts": 2000,
+    "borda_tilt": 0.14549793933249847,
+    "opt_tilt": 0.14411919571039813,
+    "borda_coef_rstar_rel": 0.9585618474047857,
+    "opt_coef_rstar_rel": 0.9525142066847011,
+    "borda_cos_rel": 0.9865593992517031,
+    "opt_cos_rel": 0.9862264944255303,
+    "pred_rgain_deficit_near_ref": 0.013440600748296894,
+    "pred_rgain_deficit_opt": 0.013773505574469658
+  },
+  "m=0.5|K=2|eta=0|twin=0": {
+    "n_prompts": 2000,
+    "borda_tilt": 0.40933854855881824,
+    "opt_tilt": 0.3687978429634781,
+    "borda_coef_rstar_rel": 0.8964046185119646,
+    "opt_coef_rstar_rel": 0.9240407453732122,
+    "borda_cos_rel": 0.9120923260635798,
+    "opt_cos_rel": 0.9283096635513145,
+    "pred_rgain_deficit_near_ref": 0.08790767393642018,
+    "pred_rgain_deficit_opt": 0.0716903364486855
+  },
+  "m=0.5|K=2|eta=0|twin=1": {
+    "n_prompts": 2000,
+    "borda_tilt": 0.40933854859847335,
+    "opt_tilt": 0.36879784298273394,
+    "borda_coef_rstar_rel": 0.8964046184594271,
+    "opt_coef_rstar_rel": 0.9240407453217427,
+    "borda_cos_rel": 0.9120923260721934,
+    "opt_cos_rel": 0.9283096635577053,
+    "pred_rgain_deficit_near_ref": 0.08790767392780663,
+    "pred_rgain_deficit_opt": 0.07169033644229472
+  },
+  "m=0.8|K=2|eta=0|twin=0": {
+    "n_prompts": 2000,
+    "borda_tilt": 0.7124950761637109,
+    "opt_tilt": 0.6514517393309194,
+    "borda_coef_rstar_rel": 0.8342473896191429,
+    "opt_coef_rstar_rel": 0.9333800413843188,
+    "borda_cos_rel": 0.7980336403949927,
+    "opt_cos_rel": 0.8319190825630906,
+    "pred_rgain_deficit_near_ref": 0.2019663596050073,
+    "pred_rgain_deficit_opt": 0.16808091743690945
+  },
+  "m=0.5|K=3|eta=0|twin=0": {
+    "n_prompts": 2000,
+    "borda_tilt": -0.03042270050830154,
+    "opt_tilt": -0.033063201582407595,
+    "borda_coef_rstar_rel": 0.9164907412249341,
+    "opt_coef_rstar_rel": 0.8437812273525966,
+    "borda_cos_rel": 0.9954960621226504,
+    "opt_cos_rel": 0.9819611647667993,
+    "pred_rgain_deficit_near_ref": 0.004503937877349595,
+    "pred_rgain_deficit_opt": 0.018038835233200712
+  },
+  "m=1|K=2|eta=0|twin=0": {
+    "n_prompts": 2000,
+    "borda_tilt": 0.9410081482340135,
+    "opt_tilt": 1.0000000002021463,
+    "borda_coef_rstar_rel": 0.7928092370239281,
+    "opt_coef_rstar_rel": 1.0000000009225594,
+    "borda_cos_rel": 0.7169519640383307,
+    "opt_cos_rel": 0.721159032851723,
+    "pred_rgain_deficit_near_ref": 0.2830480359616693,
+    "pred_rgain_deficit_opt": 0.278840967148277
+  },
+  "m=0|K=1|eta=0|twin=0": {
+    "n_prompts": 2000,
+    "borda_tilt": -0.012174021108490751,
+    "opt_tilt": -1.0624218287132976e-11,
+    "borda_coef_rstar_rel": 1.0,
+    "opt_coef_rstar_rel": 1.0,
+    "borda_cos_rel": 1.0,
+    "opt_cos_rel": 1.0,
+    "pred_rgain_deficit_near_ref": 0.0,
+    "pred_rgain_deficit_opt": 0.0
+  },
+  "m=0.1|K=2|eta=0|twin=0": {
+    "n_prompts": 2000,
+    "borda_tilt": 0.06499399167829792,
+    "opt_tilt": 0.07284626214158148,
+    "borda_coef_rstar_rel": 0.9792809237023924,
+    "opt_coef_rstar_rel": 0.9717337384591912,
+    "borda_cos_rel": 0.9971950362141672,
+    "opt_cos_rel": 0.9961208528250003,
+    "pred_rgain_deficit_near_ref": 0.002804963785832837,
+    "pred_rgain_deficit_opt": 0.0038791471749997086
+  },
+  "m=0.35|K=2|eta=0|twin=0": {
+    "n_prompts": 2000,
+    "borda_tilt": 0.2729977863686001,
+    "opt_tilt": 0.2530199512738802,
+    "borda_coef_rstar_rel": 0.9274832329583749,
+    "opt_coef_rstar_rel": 0.9336849024342299,
+    "borda_cos_rel": 0.9564917944360344,
+    "opt_cos_rel": 0.9621596967151904,
+    "pred_rgain_deficit_near_ref": 0.04350820556396562,
+    "pred_rgain_deficit_opt": 0.037840303284809584
+  },
+  "m=0|K=1|eta=0.1|twin=0": {
+    "n_prompts": 2000,
+    "borda_tilt": -0.012174021108490715,
+    "opt_tilt": -0.007979986955182577,
+    "borda_coef_rstar_rel": 0.8,
+    "opt_coef_rstar_rel": 0.6245138893974012,
+    "borda_cos_rel": 1.0000000000000002,
+    "opt_cos_rel": 0.9813980737615674,
+    "pred_rgain_deficit_near_ref": -2.220446049250313e-16,
+    "pred_rgain_deficit_opt": 0.018601926238432598
+  }
+}
