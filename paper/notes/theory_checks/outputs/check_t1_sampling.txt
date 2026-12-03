@@ -1,0 +1,25 @@
+== A. weighted identity and weight-matched twin (MLP policy, random parameters, m=0.5, lambda=1)
+  |L - (Phi_w(h) - <b - W/2, h>)| = 0.00e+00
+  train: uneven lognormal weights   twin: projection with the training weights   max|weighted Borda diff| 3.6e-15   grad diff / label part 9.77e-17
+  train: uneven lognormal weights   twin: projection with the other weights      max|weighted Borda diff| 1.0e+00   grad diff / label part 3.04e-03
+  train: uniform weights            twin: projection with the training weights   max|weighted Borda diff| 8.9e-16   grad diff / label part 1.10e-16
+  train: uniform weights            twin: projection with the other weights      max|weighted Borda diff| 2.8e-01   grad diff / label part 2.17e-03
+== B. epsilon = entropy gap (twin - mixture); Pinsker bound sum d^2 <= M eps / 2  (P=2000)
+  m=0.2 lam=1.0: eps=0.00140  mean entropy gap=0.00140  max|eps-gap| per prompt=3.5e-16  mean sum d^2=0.00197 <= M eps/2=0.00419  E|d|=0.0116  max|d|=0.134
+  m=0.5 lam=1.0: eps=0.00293  mean entropy gap=0.00293  max|eps-gap| per prompt=4.5e-16  mean sum d^2=0.00474 <= M eps/2=0.00878  E|d|=0.0184  max|d|=0.177
+  m=0.5 lam=2.0: eps=0.00955  mean entropy gap=0.00955  max|eps-gap| per prompt=4.7e-16  mean sum d^2=0.01672 <= M eps/2=0.02864  E|d|=0.0376  max|d|=0.235
+== C. 3-of-6 subsampling (the LLM design): what the realised pairs look like and how big the mixture-twin score difference is
+  3-edge subgraphs of K4: 20; triangles (contain a cycle): 4; spanning trees: 16  -> on 80% of prompts ANY labels on the trained pairs are BT-consistent
+  m=0.5 lam=1.0: E[score_mix - score_twin] MC mean norm 0.129 (theory 0; MC se 0.116);  trace var MC 5.424  theory 5.704 (label-disagreement 5.514 + subsample 0.190);  one-arm label-noise var 28.77;  ratio 0.198 (indep. draws: 2.0);  subsample share of one-arm noise 0.0066;  rms diff / signal norm = 0.0085 at P=2000
+  m=0.5 lam=2.0: E[score_mix - score_twin] MC mean norm 0.101 (theory 0; MC se 0.169);  trace var MC 11.409  theory 10.961 (label-disagreement 10.366 + subsample 0.596);  one-arm label-noise var 33.24;  ratio 0.330 (indep. draws: 2.0);  subsample share of one-arm noise 0.0179;  rms diff / signal norm = 0.0125 at P=2000
+  m=0.2 lam=2.0: E[score_mix - score_twin] MC mean norm 0.225 (theory 0; MC se 0.128);  trace var MC 6.608  theory 6.945 (label-disagreement 6.705 + subsample 0.240);  one-arm label-noise var 31.04;  ratio 0.224 (indep. draws: 2.0);  subsample share of one-arm noise 0.0077;  rms diff / signal norm = 0.0098 at P=2000
+== D. tabular policy, exact soft labels on the REALISED 3 pairs per prompt (no label noise): mixture vs twins (P=4000, 5 subsample draws)
+  m=0.5 lam=1.0: win ws 0.8504  mixture 0.7897  all-6 twin 0.7904  mixture - twin -0.00066 (sd over draws 0.00075);  rms(h_mix - h_twin) 0.259   [all 6 pairs: win 0.8008]
+  m=0.5 lam=2.0: win ws 0.8501  mixture 0.7388  all-6 twin 0.7438  mixture - twin -0.00492 (sd over draws 0.00128);  rms(h_mix - h_twin) 0.454   [all 6 pairs: win 0.7530]
+== E. coverage-dependent target: tilt coef_f/coef_r* of the weighted BT projection under different pair weights (P=4000, m=0.5, lambda=1)
+  uniform                                            tilt 0.413  coef_r* 1.681  rms(r_w - r_uniform) 0.000  win 0.8008   | BT labels: rms(r_w - s z) 5.2e-15
+  lognormal(sd 1) random                             tilt 0.410  coef_r* 1.692  rms(r_w - r_uniform) 0.093  win 0.8007   | BT labels: rms(r_w - s z) 1.4e-14
+  close-in-r* pairs upweighted, exp(-2|da|)          tilt 0.388  coef_r* 1.678  rms(r_w - r_uniform) 0.091  win 0.8033   | BT labels: rms(r_w - s z) 2.4e-11
+  far-in-r* pairs upweighted, exp(+|da|)             tilt 0.433  coef_r* 1.708  rms(r_w - r_uniform) 0.100  win 0.7990   | BT labels: rms(r_w - s z) 1.4e-14
+  far-in-f pairs upweighted, exp(+|df|)              tilt 0.403  coef_r* 1.614  rms(r_w - r_uniform) 0.110  win 0.8000   | BT labels: rms(r_w - s z) 1.2e-14
+  on-policy at the DPO optimum, pi_i pi_j (+1e-6)    tilt 0.416  coef_r* 1.679  rms(r_w - r_uniform) 0.061  win 0.7936   | BT labels: rms(r_w - s z) 2.6e-06

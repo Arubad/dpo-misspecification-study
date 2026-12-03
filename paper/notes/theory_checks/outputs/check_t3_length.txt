@@ -1,0 +1,36 @@
+
+== testbed world (Gaussian length, independent of r*): SD of pairwise length difference 84.2 tokens; corr(d r*, d len) +0.000;  gamma_half = sqrt(8/pi + 2 s^2)/SD = 0.0386
+   gamma   P(label=longer): exact  formula | implied gamma = s*coef_len/coef_r* at GD step 0 (Borda vector), 1, 5, 50 | at the optimum (weighted BT projection)
+   0.002        0.517   0.517     |  0.0021  0.0021  0.0021  0.0020  |  0.0020     ratio to gamma at step 0: 1.027
+   0.005        0.541   0.541     |  0.0051  0.0051  0.0051  0.0050  |  0.0050     ratio to gamma at step 0: 1.011
+   0.010        0.580   0.581     |  0.0101  0.0101  0.0101  0.0100  |  0.0100     ratio to gamma at step 0: 1.006
+   0.020        0.651   0.652     |  0.0201  0.0201  0.0201  0.0201  |  0.0200     ratio to gamma at step 0: 1.005
+   0.050        0.789   0.791     |  0.0505  0.0505  0.0504  0.0503  |  0.0500     ratio to gamma at step 0: 1.009
+   0.100        0.881   0.883     |  0.1013  0.1013  0.1012  0.1011  |  0.1000     ratio to gamma at step 0: 1.013
+   0.300        0.959   0.959     |  0.3054  0.3054  0.3052  0.3044  |  0.3008     ratio to gamma at step 0: 1.018
+
+== length correlated with r* at 0.3: SD of pairwise length difference 84.2 tokens; corr(d r*, d len) +0.300;  gamma_half = sqrt(8/pi + 2 s^2)/SD = 0.0386
+   gamma   P(label=longer): exact  formula | implied gamma = s*coef_len/coef_r* at GD step 0 (Borda vector), 1, 5, 50 | at the optimum (weighted BT projection)
+   0.002        0.598   0.600     |  0.0021  0.0021  0.0021  0.0020  |  0.0020     ratio to gamma at step 0: 1.031
+   0.005        0.620   0.622     |  0.0051  0.0051  0.0051  0.0050  |  0.0050     ratio to gamma at step 0: 1.015
+   0.010        0.655   0.657     |  0.0101  0.0101  0.0101  0.0101  |  0.0100     ratio to gamma at step 0: 1.010
+   0.020        0.713   0.716     |  0.0202  0.0202  0.0202  0.0201  |  0.0200     ratio to gamma at step 0: 1.009
+   0.050        0.821   0.823     |  0.0507  0.0507  0.0507  0.0505  |  0.0500     ratio to gamma at step 0: 1.014
+   0.100        0.895   0.896     |  0.1017  0.1017  0.1017  0.1017  |  0.1000     ratio to gamma at step 0: 1.017
+   0.300        0.961   0.962     |  0.3082  0.3082  0.3082  0.3085  |  0.3027     ratio to gamma at step 0: 1.027
+
+== skewed lengths capped at 256 (log-normal body, point mass at the cap): SD of pairwise length difference 76.5 tokens; corr(d r*, d len) +0.000;  gamma_half = sqrt(8/pi + 2 s^2)/SD = 0.0424
+   gamma   P(label=longer): exact  formula | implied gamma = s*coef_len/coef_r* at GD step 0 (Borda vector), 1, 5, 50 | at the optimum (weighted BT projection)
+   0.002        0.515   0.515     |  0.0021  0.0021  0.0021  0.0020  |  0.0020     ratio to gamma at step 0: 1.037
+   0.005        0.537   0.537     |  0.0051  0.0051  0.0051  0.0050  |  0.0050     ratio to gamma at step 0: 1.015
+   0.010        0.572   0.574     |  0.0101  0.0101  0.0101  0.0100  |  0.0100     ratio to gamma at step 0: 1.008
+   0.020        0.637   0.640     |  0.0202  0.0202  0.0201  0.0201  |  0.0200     ratio to gamma at step 0: 1.008
+   0.050        0.768   0.776     |  0.0500  0.0500  0.0500  0.0502  |  0.0500     ratio to gamma at step 0: 0.999
+   0.100        0.861   0.872     |  0.0947  0.0947  0.0947  0.0958  |  0.1000     ratio to gamma at step 0: 0.947
+   0.300        0.947   0.955     |  0.2648  0.2648  0.2642  0.2646  |  0.2998     ratio to gamma at step 0: 0.883
+
+informative range, defined as P(label = longer) in [0.55, 0.85] at rho = 0:  gamma in [tan(0.05 pi), tan(0.35 pi)] * gamma_half = [0.158, 1.963] * gamma_half
+   SD(d len) =   40: gamma_half = 0.0812; informative gamma in [0.0128, 0.1594]; P(longer) at the pre-registered 0.05 / 0.1 / 0.2 / 0.3: 0.68 / 0.78 / 0.88 / 0.92
+   SD(d len) =   60: gamma_half = 0.0541; informative gamma in [0.0086, 0.1062]; P(longer) at the pre-registered 0.05 / 0.1 / 0.2 / 0.3: 0.74 / 0.84 / 0.92 / 0.94
+   SD(d len) =   83: gamma_half = 0.0391; informative gamma in [0.0062, 0.0768]; P(longer) at the pre-registered 0.05 / 0.1 / 0.2 / 0.3: 0.79 / 0.88 / 0.94 / 0.96
+   SD(d len) =  120: gamma_half = 0.0271; informative gamma in [0.0043, 0.0531]; P(longer) at the pre-registered 0.05 / 0.1 / 0.2 / 0.3: 0.84 / 0.92 / 0.96 / 0.97

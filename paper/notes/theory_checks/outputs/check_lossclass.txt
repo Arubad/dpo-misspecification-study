@@ -1,0 +1,36 @@
+== Part 1: gradient, mixture vs repo BT twin (m=0.5, lambda=1): ||g(P_mix) - g(P_twin)|| / ||g(P_mix) - g(P=1/2)||  (denominator = label-dependent part)
+loss                              linear, beta=0.1         mlp, beta=0.1  tabular h=0.1*r_proj  tabular h=0.3*r_proj  tabular h=1.0*r_proj
+rms margin |d|                               0.096                 0.237                 0.253                 0.760                 2.533
+cyclic share chi = ||P_mix - P_twin|| / ||P_mix - 1/2|| = 0.092;  cubic-order prediction for the exponential loss, chi * rms(d)^2 / 6:
+                                          1.40e-04              8.64e-04              9.88e-04              8.89e-03              9.88e-02
+logistic (DPO)                            4.36e-11              6.36e-11              1.43e-09              1.43e-09              1.43e-09
+label-smoothed 0.1 (cDPO)                 4.36e-11              6.36e-11              1.43e-09              1.43e-09              1.43e-09
+squared (IPO)                             4.37e-11              6.36e-11              1.43e-09              1.43e-09              1.43e-09
+trunc. quadratic (GPO)                    4.37e-11              6.36e-11              6.40e-09              4.70e-04              8.36e-03
+hinge (SLiC)                              4.36e-11              6.36e-11              8.00e-08              3.64e-03              3.27e-02
+exponential (GPO)                         2.54e-04              1.51e-03              7.20e-04              4.00e-03              3.23e-04
+savage (GPO)                              1.26e-04              7.18e-04              3.87e-04              3.80e-03              4.89e-02
+sigmoid / unhinged                        1.26e-04              7.18e-04              3.87e-04              3.80e-03              4.89e-02
+logistic + margin 0.5                     2.33e-05              1.32e-04              6.99e-05              5.87e-04              3.55e-03
+
+== Part 2: tabular population optimum per loss (P=1500, beta=0.1, s=2); policy pi ~ pi_ref exp(h/beta)
+-- m=0.5, lambda=1.0;  columns: tilt coef_f/coef_r*, pairwise rank-acc of h vs r*, win-rate, each for mixture | twin; then well-specified win-rate and mixture-twin win-rate
+logistic (DPO)             tilt 0.401 | 0.401   rank-acc 0.8659 | 0.8659   win 0.8062 | 0.8062   ws win 0.8607   mix-twin win -0.0000  r*-gain -0.0000   max|d| 11.3
+squared (IPO)              tilt 0.426 | 0.426   rank-acc 0.8659 | 0.8659   win 0.7941 | 0.7941   ws win 0.8374   mix-twin win -0.0000  r*-gain +0.0000   max|d| 1.5
+trunc. quadratic (GPO)     tilt 0.418 | 0.419   rank-acc 0.8659 | 0.8659   win 0.7970 | 0.7970   ws win 0.8424   mix-twin win +0.0000  r*-gain +0.0001   max|d| 2.8
+hinge (SLiC)               tilt 0.457 | 0.442   rank-acc 0.8613 | 0.8623   win 0.7986 | 0.8004   ws win 0.8540   mix-twin win -0.0018  r*-gain -0.0054   max|d| 3.0
+exponential (GPO)          tilt 0.392 | 0.401   rank-acc 0.8690 | 0.8659   win 0.8018 | 0.8004   ws win 0.8483   mix-twin win +0.0015  r*-gain +0.0036   max|d| 5.7
+logistic + margin 0.5      tilt 0.406 | 0.405   rank-acc 0.8650 | 0.8659   win 0.8068 | 0.8072   ws win 0.8635   mix-twin win -0.0004  r*-gain -0.0007   max|d| 12.7
+-- m=0.5, lambda=2.0;  columns: tilt coef_f/coef_r*, pairwise rank-acc of h vs r*, win-rate, each for mixture | twin; then well-specified win-rate and mixture-twin win-rate
+logistic (DPO)             tilt 0.606 | 0.606   rank-acc 0.7964 | 0.7964   win 0.7656 | 0.7656   ws win 0.8607   mix-twin win -0.0000  r*-gain -0.0000   max|d| 11.3
+squared (IPO)              tilt 0.668 | 0.668   rank-acc 0.7964 | 0.7964   win 0.7526 | 0.7526   ws win 0.8374   mix-twin win +0.0000  r*-gain +0.0000   max|d| 1.5
+trunc. quadratic (GPO)     tilt 0.647 | 0.648   rank-acc 0.7964 | 0.7964   win 0.7544 | 0.7544   ws win 0.8424   mix-twin win +0.0001  r*-gain +0.0002   max|d| 2.7
+hinge (SLiC)               tilt 0.742 | 0.698   rank-acc 0.7861 | 0.7966   win 0.7510 | 0.7582   ws win 0.8540   mix-twin win -0.0072  r*-gain -0.0223   max|d| 3.0
+exponential (GPO)          tilt 0.586 | 0.606   rank-acc 0.8056 | 0.7964   win 0.7625 | 0.7579   ws win 0.8483   mix-twin win +0.0047  r*-gain +0.0148   max|d| 5.6
+logistic + margin 0.5      tilt 0.618 | 0.615   rank-acc 0.7946 | 0.7964   win 0.7658 | 0.7672   ws win 0.8635   mix-twin win -0.0014  r*-gain -0.0035   max|d| 12.5
+
+== Part 3: dose-response of the mixture-minus-twin gap in m for the exponential loss (lambda=1) vs epsilon
+m=0.10 eps=0.0006  logistic: d_win +0.0000 d_tilt +0.0000 rms(h_mix-h_twin) 0.000   exponential: d_win -0.0004 d_tilt +0.0052 rms(h_mix-h_twin) 0.013   trunc.: d_win -0.0000 d_tilt +0.0004 rms(h_mix-h_twin) 0.001
+m=0.20 eps=0.0014  logistic: d_win +0.0000 d_tilt -0.0000 rms(h_mix-h_twin) 0.000   exponential: d_win -0.0007 d_tilt +0.0036 rms(h_mix-h_twin) 0.015   trunc.: d_win -0.0000 d_tilt +0.0001 rms(h_mix-h_twin) 0.001
+m=0.35 eps=0.0023  logistic: d_win +0.0000 d_tilt +0.0000 rms(h_mix-h_twin) 0.000   exponential: d_win -0.0001 d_tilt -0.0018 rms(h_mix-h_twin) 0.017   trunc.: d_win +0.0000 d_tilt -0.0002 rms(h_mix-h_twin) 0.001
+m=0.50 eps=0.0029  logistic: d_win -0.0000 d_tilt +0.0000 rms(h_mix-h_twin) 0.000   exponential: d_win +0.0015 d_tilt -0.0090 rms(h_mix-h_twin) 0.019   trunc.: d_win +0.0000 d_tilt -0.0006 rms(h_mix-h_twin) 0.001

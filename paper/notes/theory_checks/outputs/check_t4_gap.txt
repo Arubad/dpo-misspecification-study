@@ -1,0 +1,38 @@
+
+== small-signal regime: P=400, s=0.3, beta=1.0, features ['len', 'f', 'noise'].  J(pi*)-J(pi0) = 0.0261;  expressivity gap J(pi*)-J(best in class) = 0.0239 (91.8% of what full capacity gains)
+   win-rate: full 0.5496  best-in-class 0.5040  reference 0.5
+   coverage w                              kappa(w)   distortion J(best)-J(DPO)   share of total gap   bound (kappa-1)*expr. [quadratic regime]   J(best)-J(AuxDPO)   |theta_Aux - theta_NPG|   win DPO   win Aux
+   uniform (LLM design)                      9298.5        0.00006                 0.25%                 222.466                         0.00000          1.7e-08            0.5034   0.5041
+   pi0_i pi0_j                                  1.7        0.00000                 0.01%                   0.016                         0.00000          4.6e-08            0.5039   0.5041
+   pi0_i pi0_j / sigma'(r_ij)                   1.0        0.00001                 0.02%                   0.000                         0.00000          3.1e-08            0.5043   0.5041
+   lognormal sd 1.5                       24868419.2        0.00018                 0.74%              595036.586                         0.00000          2.0e-07            0.5037   0.5041
+   one pair 10x                              8472.6        0.00005                 0.20%                 202.704                         0.00000          5.3e-08            0.5035   0.5041
+   adversarial: prop. to |r_i - r_j|^3     564005.2        0.01123                31.95%               13495.153                         0.00000          3.5e-06            0.5127   0.5041
+   J(best) - J(NPG closed form) = 0.00000
+
+== small-signal, realisable class (contains r*; shares are 0/0 noise): P=400, s=0.3, beta=1.0, features ['rstar', 'f'].  J(pi*)-J(pi0) = 0.0261;  expressivity gap J(pi*)-J(best in class) = 0.0000 (0.0% of what full capacity gains)
+   win-rate: full 0.5496  best-in-class 0.5496  reference 0.5
+   coverage w                              kappa(w)   distortion J(best)-J(DPO)   share of total gap   bound (kappa-1)*expr. [quadratic regime]   J(best)-J(AuxDPO)   |theta_Aux - theta_NPG|   win DPO   win Aux
+   uniform (LLM design)                      9298.5       -0.00000                -0.00%                   0.000                        -0.00000          9.7e-11            0.5496   0.5496
+   pi0_i pi0_j                                  1.7       -0.00000                -0.00%                   0.000                         0.00000          2.2e-08            0.5496   0.5496
+   pi0_i pi0_j / sigma'(r_ij)                   1.0       -0.00000                -0.00%                   0.000                        -0.00000          1.6e-10            0.5496   0.5496
+   lognormal sd 1.5                       3100956.6       -0.00000                -0.00%                   0.000                         0.00000          4.5e-07            0.5496   0.5496
+   one pair 10x                              8472.6       -0.00000                -0.00%                   0.000                         0.00000          3.0e-08            0.5496   0.5496
+   adversarial: prop. to |r_i - r_j|^3     564005.2       -0.00000                -0.00%                   0.000                         0.00000          2.7e-07            0.5496   0.5496
+   J(best) - J(NPG closed form) = -0.00000
+
+== study regime (testbed T6 cell): P=400, s=2.0, beta=0.1, features ['len', 'f', 'noise'].  J(pi*)-J(pi0) = 1.8402;  expressivity gap J(pi*)-J(best in class) = 1.5096 (82.0% of what full capacity gains)
+   win-rate: full 0.8605  best-in-class 0.5556  reference 0.5
+   coverage w                              kappa(w)   distortion J(best)-J(DPO)   share of total gap   bound (kappa-1)*expr. [quadratic regime]   J(best)-J(AuxDPO)   |theta_Aux - theta_NPG|   win DPO   win Aux
+   uniform (LLM design)                   1759271.6        0.00527                 0.35%             2655860.190                         0.02447          4.9e-06            0.5524   0.5534
+   pi0_i pi0_j                               5244.1        0.00503                 0.33%                7915.252                         0.02447          7.7e-06            0.5530   0.5534
+   pi0_i pi0_j / sigma'(r_ij)                   1.0        0.07104                 4.49%                   0.000                         0.02447          4.8e-09            0.5469   0.5534
+   lognormal sd 1.5                       73508395.8        0.06165                 3.92%            110971000.577                         0.02447          1.4e-04            0.5419   0.5534
+   one pair 10x                           2339849.4        0.00652                 0.43%             3532321.934                         0.02447          1.8e-05            0.5521   0.5534
+   adversarial: prop. to |r_i - r_j|^3    29857659.5        0.05750                 3.67%            45074229.205                         0.02447          3.0e-05            0.5491   0.5534
+   J(best) - J(NPG closed form) = 0.02447
+
+== Prop. 3 instance (r* = [1,2,0], a = [1,-1,0], beta = 1): sign of DPO's first step vs the policy gradient
+   policy gradient dJ/dtheta at theta=0: sum pi0_i pi0_j dr da = -0.333  (natural-gradient step = -0.500, the AuxDPO solution)
+   pair counts (1, 1, 1): -dL_DPO/dtheta at theta=0 = sum n_c (p_c - 1/2) da_c = -0.612
+   pair counts (1, 10, 1): -dL_DPO/dtheta at theta=0 = sum n_c (p_c - 1/2) da_c = +1.468
