@@ -87,3 +87,24 @@ A separate model instance (Fable) was asked to critique novelty, check Theorem A
 E4 is now 18 runs (was 15). Tests: 30 pass.
 
 **03:20–03:35: paper draft revised** (`paper/draft.md`, by a delegated agent; body 3,655 words, was 4,490). It now leads with the ε-versus-target-shift contrast, presents Theorem A as an organising result with prior art credited, applies the "target shift" / "damage" wording rule, moves the length material into methods and limitations (E3.1 reported as falsified), and adds the testbed severity table, the pilot-cache prediction table (with m = 1) and placeholders for E4.10, E4.11 and the TOST tests. All LLM numbers remain placeholders.
+
+## 2026-12-04, 05:01–05:40: full cache built; registered cache predictions scored
+
+**Notebook 02 (GPU, about 2 h 15 min) finished**: 5,000 train prompts × 4 responses, plus 300 eval prompts with reference answers. 61 % of responses finish before the 256-token cap (39 % are truncated). Within-prompt SD of z r\* 0.54, of z f 0.57, corr 0.11; corr(z r\*, length) 0.21.
+
+**Notebooks 03 and 04 failed on their first attempt** (about 2 minutes each, about 2 GPU-minutes lost). Neither found its attached input (`importing: []`): Kaggle mounted notebook 02's output at `/kaggle/input/notebooks/<user>/<slug>/results`, depth 4, and `find_input_results` pruned at depth 4 *before* checking the folder name. Fixed in 31acbe3 (name checked first, depth 6, the input tree printed when nothing is found; a regression test fails on the old code). Both relaunched at about 05:15. Notebook 04 (positive control, GPU) was attached to 02 directly, because training reads nothing that 03 writes. 03's ε and geometry files are needed only by the analysis notebook (10). This takes 03 off the GPU critical path.
+
+**Cache predictions, scored locally** (the same code as notebook 03, run on the downloaded cache; 03's own output will be checked against it):
+
+| Prediction | Registered | Full cache | Verdict |
+|---|---|---|---|
+| E3.1 Gaussian length law | ±0.01 | errors up to 0.20 | **falsified** (again; already falsified on the pilot) |
+| E3.1′ tie-aware law | ±0.01 at every γ (falsified above 0.02) | 7/10 within 0.01; 0.011–0.012 at γ ≤ 0.01; 0.008 / −0.002 / −0.005 at the run levels | **partly met, not falsified** |
+| E3.7 π₀ transfers | 0.29 ± 0.04 | 0.364 | **falsified**. Truncation is a prompt property (P(second cut \| first cut) = 0.79), so π₀ is a prompt-mix statistic with SD 0.033 over 150-prompt subsets; the band was too tight |
+| E0.5 ε(η) ≥ ½ ε(m = 0.5) | — | 5.5e-4 vs 6.1e-4 | holds |
+| E4.2 tilt at m = 0.5 in [0.30, 0.55] | — | 0.414 (Borda target) | target inside the band |
+| E4.8 ε magnitudes | 0.0007–0.0031 | 0.00009–0.0006 | magnitudes 5–8× too high (the cache's within-prompt reward spread is about half the testbed's); the falsifier (entropy identity) is unaffected |
+
+**Label-only target geometry on the full cache** (`paper/notes/theory_checks/outputs/cache_predictions_full.json`): predicted r\*-gain deficits are η 0.000, K3 0.005, m0.2 0.013, m0.5 = twin 0.085, m0.8 0.197, m1 0.277. They are larger than on the pilot, because sentiment correlates less with r\* here. Spearman(ε, deficit) weakens to −0.26 over the six cells (−0.43 with m = 1). E4.10's power goes *up*, because the deficits are larger: P > 0.99 for noise SE ≤ 0.08 (`outputs/check_power_e410_full.txt`). The E4.11 tilt targets are now fixed at 0.15 / 0.41 / 0.41 / 0.72 / −0.03 / −0.01 / 0.95.
+
+Nothing in the design changes. The E3 levels {0.02, 0.1, 0.3} still give P(longer) = 0.61 / 0.72 / 0.77, against a ceiling of 0.82.

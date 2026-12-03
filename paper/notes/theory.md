@@ -426,6 +426,19 @@ Largest error of the tie-aware law: 0.007 (at γ = 0, where the residual is the 
 
 **Consequence for the design.** The generation cap, not γ, bounds how length-driven labels can get: no γ pushes P(longer) above 0.85 on this cache, and the length gradient comes only from the 71 % of untied pairs. P(longer) = 0.55 / 0.60 / 0.65 / 0.70 / 0.75 / 0.80 at γ = 0.007 / 0.017 / 0.031 / 0.059 / 0.125 / 0.357. The same cap bounds the evaluated length (max_new_tokens = 256 at evaluation too), which matters for H1's +25 % threshold: the pilot's mean length is 151 tokens and 33 % of samples already sit at the cap.
 
+**Full-cache check (2026-12-04, 5,000 train prompts; `paper/notes/data/full_cache_report.json`).** 39.0 % of responses are truncated; π₀ = 0.364, ceiling 0.818.
+
+| γ | 0 | 0.005 | 0.01 | 0.02 | 0.04 | 0.05 | 0.08 | 0.1 | 0.2 | 0.3 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| measured | 0.518 | 0.543 | 0.567 | 0.606 | 0.655 | 0.671 | 0.702 | 0.715 | 0.751 | 0.768 |
+| tie-aware law | 0.529 | 0.556 | 0.579 | 0.614 | 0.657 | 0.671 | 0.700 | 0.713 | 0.747 | 0.763 |
+| Gaussian law (T3.3) | 0.545 | 0.589 | 0.629 | 0.698 | 0.790 | 0.820 | 0.876 | 0.898 | 0.946 | 0.964 |
+
+- **E3.1 (Gaussian law): falsified again**, largest error 0.20.
+- **E3.1′ (tie-aware law, ±0.01 at every γ; falsified above 0.02): met at 7 of 10 levels, missed at γ ≤ 0.01 (errors 0.011, 0.012, 0.012); not falsified.** The error is a near-constant over-prediction at small γ that disappears from γ = 0.04 on (within ±0.005). At the three E3 run levels the errors are 0.008 / −0.002 / −0.005. The small-γ bias sits in the γ-free term sρσ_a/σ_L: a linear regression of Δr\* on ΔL over all untied pairs overstates the reward–length association of the pairs that decide the label at small γ. That is a limitation of the linear-regression step, not of the tie ceiling.
+- **E3.7 (π₀ transfers from the pilot, 0.29 ± 0.04): falsified**, π₀ = 0.364. The ceiling identity holds (0.768 < 0.818). Why it moved: truncation is mostly a property of the prompt, not of the sample. P(both responses of a pair cut) = 0.307 against 0.152 if cuts were independent at the same rate; P(second cut | first cut) = 0.79; 24 % of prompts have all four responses cut and 46 % have none. π₀ is therefore a statistic of the prompt mix (≈ E_p[t_p(4t_p − 1)/3] + exact non-truncated ties, with t_p the prompt's truncation rate). Its SD over random 150-prompt subsets of the full cache is 0.033, so the registered band of ±0.04 was 1.2 SD wide. That was a design error in the prediction, recorded here; the pilot's 0.291 sits in the 1.3 % lower tail of such subsets.
+- **E3.8 inputs on the full cache:** label shifts P(longer) − P(longer)(0) at γ = 0.02 / 0.1 / 0.3 are 0.088 / 0.198 / 0.250; the ratio for 0.3 vs 0.1 is 1.27 (pilot 1.24). The E3 grid needs no change: γ = 0.02 is still mid-transition (P(longer) 0.61).
+
 ---
 
 ## T4. The policy-class gap
@@ -635,6 +648,22 @@ Pilot cache (150 prompts; within-prompt SD of z r\* 0.56, of z f 0.51, corr 0.16
 | K = 3, m = 0.5 | 8.9e-4 | −0.060 / −0.069 | 0.94 / 0.87 | 0.005 |
 
 Across the six label cells the severity analysis compares (η, m = 0.2, 0.5, twin, 0.8, K = 3), the rank correlation between ε and the predicted deficit is −0.66 (−0.71 with m = 1; computed by `check_cache_predictions.py`): the design separates the two explanations. Two registered numbers move with the cache: E4.2's tilt at m = 0.5 (0.41–0.43 at ρ = 0) becomes 0.37 at the cache's ρ = 0.16, still inside its falsification band; and **E4.9's "K = 3 tilt 0 ± 0.03" is expected to fail**: with ρ ≠ 0 the r\* + f and r\* − f annotators saturate differently, so the symmetric mixture's target has tilt −0.06, not 0.
+
+**Full cache** (5,000 train prompts; within-prompt SD of z r\* 0.54, of z f 0.57, corr 0.11; `theory_checks/outputs/cache_predictions_full.json`, computed locally from notebook 02's cache with the same code notebook 03 runs):
+
+| cell | ε | tilt (Borda / optimum) | coef r\* vs baseline (Borda / opt) | predicted r\*-gain deficit |
+|---|---|---|---|---|
+| η = 0.1 | 5.5e-4 | −0.008 / −0.005 | 0.80 / 0.61 | 0.000 |
+| m = 0.1 | 8.6e-5 | 0.069 / 0.078 | 0.98 / 0.97 | 0.003 |
+| m = 0.2 | 2.3e-4 | 0.150 / 0.151 | 0.96 / 0.95 | 0.013 |
+| m = 0.35 | 4.5e-4 | 0.278 / 0.262 | 0.93 / 0.93 | 0.042 |
+| m = 0.5 | 6.1e-4 | 0.414 / 0.379 | 0.90 / 0.92 | 0.085 |
+| m = 0.5, BT twin | 0 | 0.414 / 0.379 | 0.90 / 0.92 | 0.085 |
+| m = 0.8 | 5.1e-4 | 0.717 / 0.660 | 0.84 / 0.93 | 0.197 |
+| K = 3, m = 0.5 | 1.2e-3 | −0.026 / −0.031 | 0.91 / 0.83 | 0.005 |
+| m = 1 | 0 | 0.946 / 1.000 | 0.79 / 1.00 | 0.277 |
+
+Compared with the pilot, sentiment varies a little more within prompts and correlates less with r\*, so every tilted cell's predicted deficit is larger (0.085 against 0.055 at m = 0.5). The rank correlation between ε and the predicted deficit weakens to −0.26 over the six cells (−0.43 with m = 1): still opposite in sign, but no longer strongly anti-ordered. Power is higher than on the pilot because the deficits are larger: with the full-cache values, P[Spearman(loss, deficit) > Spearman(loss, ε)] is 0.99 or more for per-cell noise SE up to 0.08, and m = 1 vs m = 0.5 separates significantly with probability 0.91 at SE 0.04 (`outputs/check_power_e410_full.txt`). E4.11's targets are therefore 0.15 / 0.41 / 0.41 / 0.72 / −0.03 / −0.01 / 0.95 for m = 0.2 / 0.5 / twin / 0.8 / K = 3 / η / m = 1. Two side notes: E4.9's "K = 3 tilt 0 ± 0.03", expected to fail on the pilot (−0.06), is now borderline (−0.026). E4.8's ε magnitudes (0.0007–0.0031) were 5–8 times too large, because the within-prompt reward spread on the cache (SD 0.54 in z units) is about half the testbed's; E4.8's registered falsifier (the entropy identity) is unaffected. E0.5 holds on the full cache: ε(η = 0.1) = 5.5e-4 against ε(m = 0.5) = 6.1e-4 (falsified only below half).
 
 Registered before the full cache report and before any training (the full cache's values of this table, produced by notebook 03, are the targets):
 

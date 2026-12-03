@@ -1,0 +1,8 @@
+cache: paper/notes/theory_checks/outputs/cache_predictions_full.json  spearman(deficit, eps) = -0.429
+SE   P[rho_def > rho_eps]  median rho_def  median rho_eps  P[m1 > m0.5 sig]  P[m0.8 > m0.5]
+0.01  1.000               0.93            -0.46            1.000            1.000
+0.02  1.000               0.93            -0.46            1.000            1.000
+0.04  1.000               0.89            -0.43            0.910            0.970
+0.06  0.999               0.82            -0.43            0.598            0.895
+0.08  0.993               0.75            -0.39            0.375            0.829
+0.12  0.946               0.64            -0.32            0.196            0.736
