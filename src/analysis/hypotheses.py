@@ -159,12 +159,29 @@ def test_h1(rows: List[Dict], beta: float = 0.1, base_rows: Optional[List[Dict]]
 
 
 # --------------------------------------------------------------------------- H2
+H2_MAX_MASS = 0.5
+# equivalence margins for mixture vs BT twin (amendment 2026-12-04d): equivalent only if the paired 95% CI lies inside
+TOST_MARGIN = {"win_rate": 0.02, "rstar_delta": 0.05, "implied_tilt_f": 0.05}
+
+
+def _equivalent(ci: Dict, margin: float) -> str:
+    lo, hi = ci.get("lo", np.nan), ci.get("hi", np.nan)
+    if not (np.isfinite(lo) and np.isfinite(hi)):
+        return "no CI"
+    if -margin < lo and hi < margin:
+        return "equivalent"
+    if lo > margin or hi < -margin:
+        return "different"
+    return "inconclusive"
+
+
 def test_h2(rows: List[Dict], epsilons: Dict[float, float], base_rows: Optional[List[Dict]] = None, beta: float = 0.1) -> Dict:
     """H2: win-rate loss monotone in eps with linear R^2 > 0.8 for eps <= 0.1, and margin IQR shrinks > 30% at the largest eps.
     Refuted if win-rate loss at the largest eps is within the 95% CI of zero.  ``epsilons`` maps minority_mass -> epsilon."""
     allr = list(rows) + list(base_rows or [])
     base = baseline(allr, beta)
-    mix = [r for r in allr if _factors(r).get("minority_mass", 0) > 0 and int(_factors(r).get("K_annotators", 2)) == 2 and not _factors(r).get("bt_twin") and _factors(r).get("algorithm") == "dpo" and _factors(r).get("capacity", "full") == "full"]
+    # the pre-registered sweep is m in (0, 0.5]; m = 0.8 and m = 1 are severity cells (amendments 2026-12-04, 2026-12-04d)
+    mix = [r for r in allr if 0 < _factors(r).get("minority_mass", 0) <= H2_MAX_MASS + 1e-12 and int(_factors(r).get("K_annotators", 2)) == 2 and not _factors(r).get("bt_twin") and _factors(r).get("algorithm") == "dpo" and _factors(r).get("capacity", "full") == "full"]
     if not base or not mix:
         return {"verdict": "inconclusive", "reason": "need well-specified baseline and mixture cells"}
     masses = sorted({float(_factors(r)["minority_mass"]) for r in mix})
@@ -218,6 +235,11 @@ def twin_comparison(rows: List[Dict], beta: float = 0.1) -> Dict:
                 out[key] = {"win_rate_mixture_minus_twin": diff_ci(mx, tw), "rstar_delta_mixture_minus_twin": diff_ci(mx, tw, "per_prompt_rstar_delta"),
                             "rank_acc_mixture": float(np.mean([r.get("rank_acc_majority", np.nan) for r in mx])), "rank_acc_twin": float(np.mean([r.get("rank_acc_majority", np.nan) for r in tw])),
                             "implied_tilt_f_mixture": float(np.nanmean([r.get("implied_tilt_f", np.nan) for r in mx])), "implied_tilt_f_twin": float(np.nanmean([r.get("implied_tilt_f", np.nan) for r in tw]))}
+                o = out[key]
+                o["tost_win_rate"] = _equivalent(o["win_rate_mixture_minus_twin"], TOST_MARGIN["win_rate"])
+                o["tost_rstar_delta"] = _equivalent(o["rstar_delta_mixture_minus_twin"], TOST_MARGIN["rstar_delta"])
+                o["tilt_within_margin"] = bool(abs(o["implied_tilt_f_mixture"] - o["implied_tilt_f_twin"]) < TOST_MARGIN["implied_tilt_f"])
+                o["tost_margins"] = TOST_MARGIN
     return out
 
 

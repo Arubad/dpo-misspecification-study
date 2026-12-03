@@ -7,7 +7,7 @@ Every numerical claim below is reproduced by a script in `paper/notes/theory_che
 
 | | Result | Status |
 |---|---|---|
-| Thm A | A pairwise loss sees labels only through weighted Borda scores, for every policy class, iff its odd part is linear on the attained margins | **Main new theorem** (not found in the audit, C4.1). Proved; verified. |
+| Thm A | A pairwise loss sees labels only through weighted Borda scores for every policy class iff its odd part is linear (A-universal); on a given class, iff the odd part sums to a constant around every covered cycle (A-class); for analytic losses one open set of attained margins already forces linearity (A-analytic) | **Organising result, restated 2026-12-04 after internal review** (see "Restatement" below). Its likelihood special case overlaps Bühlmann & Huber (1963), whose characterisation (row sums sufficient iff BT) must be checked against the paper, and the local version overlaps GPO's Taylor analysis (Tang et al. 2024). New: non-likelihood surrogates, arbitrary policy classes, the cycle condition, and the catalogue. Proved; verified numerically. |
 | T1 | DPO's Borda sufficiency, the weight-matched twin, ε as an entropy gap, finite-sample version | Mathematics **known** (Bühlmann & Huber 1963; Joe 1988; Siththaranjan; Procaccia; Shirali). Stated as the logistic special case of Thm A. The subsampling quantification and the "80 % trees" remark are specific to this design. |
 | T2 | Mixture target is a Borda-map mean; closed-form tilt; loss shape; ε scaling; three ε–loss dissociations | Derived here; closed forms are approximations with stated assumptions, checked numerically. |
 | T3 | Length: optimum, ratio invariance, saturation formula | Optimum is a corollary of Rafailov et al.; the saturation formula and the ratio-invariance argument are derived here. |
@@ -73,6 +73,15 @@ If 𝒜 contains (0,0) (true for DPO: the reference policy has all margins zero)
 
   (an order-of-magnitude estimate, not a bound; it ignores the fourth-moment factor of d).
 
+**Restatement (2026-12-04, after an internal review of the statement above).** The proof of (iii) is correct, but the headline mixed a class-specific hypothesis ("attained margins") with a universal quantifier, and the hexagon hypothesis in (iii) is stronger than needed. The results proved are:
+
+- **A-universal.** L_f is Borda-sufficient for every policy class, every label-independent weighting and every P iff g is linear on ℝ. (*If*: (ii). *Only if*: the free-logit class on one covered triangle attains every (a, b) ∈ ℝ², so by (iii) g is additive on ℝ and, being continuous, linear.)
+- **A-class.** On a given class, with P interior (0 < P_ij < 1 on the covered pairs, so that P′ = P − D in (iii) is a valid label distribution), L_f is Borda-sufficient iff, for every covered cycle, Σ_k ±g(d_k(θ)) (signs following the cycle's orientation) is constant in θ. (*Only if*: (iii) for triangles, and the same flow argument on any cycle. *If*: the difference L_f(P) − L_f(P′) for equal Borda is a sum over a cycle basis of such terms, because the difference P − P′ is a circulation, and every circulation is a combination of cycle flows.)
+- **A-analytic.** If g is C¹ and the attained set 𝒜 of (d₁₂, d₂₃) on one covered triangle contains an open set U (implied by a rank-2 Jacobian of θ ↦ (d₁₂, d₂₃) at one θ), Borda-sufficiency forces g′(a) = g′(b) = g′(a + b) on U, so g is affine on the projections of U. If f is real-analytic (exponential, savage, sigmoid, SimPO-type), g is then affine on ℝ and, being odd, linear. **So an analytic loss with nonlinear odd part sees non-BT structure on every class rich enough to move two margins of one triangle independently, at some θ.** This replaces the hexagon hypothesis of (iii), which is unverified for LoRA.
+- **Piecewise-linear g is the exception.** For the hinge, g(x) = −(δ + x) for x > δ, so on a triangle with a, b > δ (all three margins past the kink, same orientation), g(a) + g(b) − g(a + b) = −δ: a constant, and the loss is blind again. The hinge sees non-BT structure only through triangles whose margins straddle ±δ. The catalogue row and prediction L3 are corrected accordingly.
+- **(A.1) is a heuristic,** an order-of-magnitude estimate verified only for rms margin ≤ 0.3 (table below); it is not part of the theorem.
+- **What the trained cells test.** With 3 of 6 pairs subsampled per prompt, about 80 % of prompts' covered graphs are trees (T1), on which every loss is blind (iv). The trained mixture-vs-twin cells therefore test Theorem A in expectation over subsampling only; the all-6-pair gradient diagnostic (L1, notebook 12) is the direct test.
+
 **Catalogue.**
 
 | Loss on the margin | g(x) | Borda-sufficient | \|g‴(0)/(6g′(0))\| |
@@ -81,13 +90,13 @@ If 𝒜 contains (0,0) (true for DPO: the reference policy has all margins zero)
 | label smoothing / cDPO, (1−e)sp(−x) + e·sp(x) | −(1−2e)x | exactly | 0 |
 | unbiased robust DPO (Chowdhury et al.), [(1−e)ℓ(x) − eℓ(−x)]/(1−2e) | −x/(1−2e) | exactly | 0 |
 | squared, (x − c)²: IPO | −4c·x | exactly | 0 |
-| hinge, max(0, δ − x): SLiC-HF | −2x for \|x\| ≤ δ, then −(δ + \|x\|)·sign x | only while all margins are below δ | 0 (kink at δ) |
+| hinge, max(0, δ − x): SLiC-HF | −2x for \|x\| ≤ δ, then −(δ + \|x\|)·sign x | except on covered triangles whose margins straddle ±δ (blind while all margins are below δ, and again on triangles with all margins past δ) | 0 (kink at δ) |
 | truncated quadratic, max(0, 1 − x)²: GPO | −4x for \|x\| ≤ 1 | only while margins are below 1 | 0 (kink at 1) |
 | exponential, e^{−x}: GPO | −2 sinh x | no | 1/6 |
 | savage 1/(1+eˣ)² (GPO) and sigmoid σ(−x) (the bounded term in ROPO-type robust losses) | −tanh(x/2) for both | no | 1/12 |
 | logistic with a symmetric target margin, sp(γ − x): SimPO-type | sp(γ−x) − sp(γ+x) | no for γ ≠ 0 | \|σ″(γ)\|/(6σ(γ)); 0.015 at γ = 0.5 |
 
-Two corrections to `literature_audit.md` C4.1 follow from the table: (1) a SimPO-type target margin inside the logistic makes the loss **not** Borda-sufficient (the squared loss tolerates a margin, the logistic does not); (2) the hinge is exactly Borda-sufficient until the first margin exceeds δ, so "Borda-like" for hinge and exponential losses (Differential Voting, Table 1) is right only at small margins. Losses with one-sided terms (DPOP, Cal-DPO, BCO) are not functions of the margin alone and fall outside the theorem.
+Two corrections to `literature_audit.md` C4.1 follow from the table: (1) a SimPO-type target margin inside the logistic makes the loss **not** Borda-sufficient (the squared loss tolerates a margin, the logistic does not); (2) the hinge is exactly Borda-sufficient except on triangles whose margins straddle the kink at δ, so "Borda-like" for hinge and exponential losses (Differential Voting, Table 1) is right only at small margins. Losses with one-sided terms (DPOP, Cal-DPO, BCO) are not functions of the margin alone and fall outside the theorem.
 
 **Consequence (mixture vs twin).** Let Q be the BT projection of P computed with the training weights. For any loss with linear g (DPO, IPO, cDPO, R-DPO, AuxDPO), P and Q give the same population loss up to a constant, at every θ, for every policy class: the non-BT residual ε, and the triangle-curl of Wills et al., are invisible to training. For losses with nonlinear g the difference is ρ Σ w_ij (P_ij − Q_ij) g(d_ij), which is first order in the residual P − Q (so order √ε) and third order in the margins.
 
@@ -603,6 +612,8 @@ E3.4 is not testable on the minimum grid (γ = 0.2 is not run) and is reported a
 | L1 | Soft-label gradient diagnostic at the trained baseline checkpoint, all 6 pairs: relative mixture-vs-twin difference below 1e-5 for the logistic loss and ≈ χ·E[d²]/6 (within 2×; expected 1e-4 to 4e-3) for the exponential loss; savage/sigmoid half of that | Thm A, (A.1) | Logistic ratio above 1e-4 with all 6 pairs (a bug or a label-dependent weight somewhere), or exponential ratio at the logistic's level |
 | L2 | Trained exponential-loss cell, m = 0.5, λ = 2, mixture vs twin, 3 seeds: \|Δ win-rate\| ≤ 0.5 points, undetectable | Tabular optimum +0.47; cubic in margins | A difference above 2 points |
 | L3 | Hinge (SLiC, δ = 1) at β = 0.1: identical to its twin in expectation as long as β·\|Δ log-ratio\| < 1 on every training pair, i.e. log-ratio differences under 10 nats | Thm A catalogue | A mixture–twin gradient difference appears while all margins are below 1 |
+
+Note (2026-12-04, Restatement of Thm A): L3 stays as registered (blind while all margins are below δ). The hinge is also blind on triangles whose margins all exceed δ with a fixed orientation; only triangles straddling the kink can show a difference.
 
 ---
 

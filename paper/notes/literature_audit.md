@@ -191,3 +191,13 @@ Rows to change:
 ### 3. The SimPO conflict with C4.1
 
 theory.md is right and C4.1 above is wrong on this point. SimPO's γ sits inside the sigmoid and does not change sign when the label flips, so the two label outcomes cost sp(γ − x) and sp(γ + x), and g is not linear for γ ≠ 0. R-DPO's length term does flip sign with the label, so it is a shift of h and stays linear. Corrected C4.1 list: exactly Borda-sufficient are DPO, R-DPO, AuxDPO, cDPO, robust DPO and IPO; not Borda-sufficient are exponential, savage, ROPO and SimPO with γ ≠ 0; hinge and truncated quadratic are sufficient only while every margin is inside the kink. C4.1's hinge statement ("false once \|d\| > 1") agrees with theory.md.
+
+## Addendum (2026-12-04, after an internal review of theory.md)
+
+Prior art that narrows Theorem A (to be checked against the PDFs before the paper cites them):
+
+- **Bühlmann & Huber (1963), Ann. Math. Statist. 34:501–510, and Huber (1963), same volume 511–520.** Secondary sources (Hamilton, Tawn & Firth, arXiv 2312.13619) list Bühlmann–Huber among the axiomatic derivations of Bradley–Terry; Huber's companion abstract says the row-sum statistic is not sufficient when the outcome distributions are not of the BT form. So, for **likelihood** losses, "labels enter only through win counts iff BT" is classical, in both directions. Theorem A must be presented as extending this to non-likelihood surrogates (hinge, exponential, savage, SimPO-type margins, IPO's squared loss) and to arbitrary policy classes, with the cycle condition.
+- **Tang et al., GPO (ICML 2024, arXiv 2402.05749).** They Taylor-expand convex offline losses f around a zero margin: the linear term is the preference term and the quadratic term acts as a regulariser towards the reference. In our language, that already says every smooth loss is Borda-sufficient to second order. What is ours: the exact characterisation, the statement that the first label-sensitive correction is cubic with coefficient g‴(0)/(6g′(0)), and the measured sizes.
+- To check: Rajkumar & Agarwal (ICML 2014) on which ranking surrogates are consistent under BT versus other pairwise models, and Duchi, Mackey & Jordan (ICML 2010) on the consistency of ranking surrogates. Both may contain a "surrogate depends only on win counts" statement.
+
+Sources: https://arxiv.org/html/2312.13619v2 ; https://www.projecteuclid.org/euclid.aoms/1177704162 ; https://arxiv.org/abs/2402.05749

@@ -68,3 +68,20 @@ Because DPO sees labels only through the Borda vector (Thm A), what each label c
 ε and the predicted damage are rank-correlated −0.56 across these cells, so E4 can separate "distance from BT" from "target tilt" as the cause of damage. Registered as E4.10–E4.11 (amendment 2026-12-04c). One earlier prediction is expected to miss: E4.9 said the symmetric three-annotator mixture has tilt 0 ± 0.03, but with the cache's reward–sentiment correlation (0.16) its target tilt is −0.06.
 
 **Testbed check of the mechanism (CPU, 30 s; `paper/notes/theory_checks/check_severity_tabular.py`).** In a tabular world matched to the pilot's statistics, the label-only predicted deficit 1 − cos(target, r\*) predicts each cell's relative r\*-gain loss in size, not just in order: m = 0.5 predicted 0.065, measured 0.067–0.074; m = 0.8 predicted 0.153, measured 0.150–0.158; across the six cells Spearman with the deficit is 0.94–1.0, with ε −0.54 to −0.71, in all three regimes (near the reference, at the optimum, and one epoch of sampled labels with an MLP policy). Written up in theory.md under "Label-only target geometry".
+
+## 2026-12-04, about 03:20: internal review and the response (amendment 2026-12-04d)
+
+A separate model instance (Fable) was asked to critique novelty, check Theorem A's mathematics, and name the biggest risk. Main points, and what was done about each:
+
+| Review point | Response |
+|---|---|
+| Theorem A's likelihood case is classical (Bühlmann & Huber 1963), and its second-order version is implicit in GPO's Taylor analysis (Tang et al. 2024). Call it an organising result, not a "main new theorem" | Accepted. Status line rewritten; `literature_audit.md` addendum (web check: Huber 1963 says the row sum is not sufficient outside the BT form). What stays ours: non-likelihood surrogates, arbitrary policy classes, the cycle condition, cubic-order sensitivity, the catalogue |
+| The headline "iff … on attained margins, for every class" mixes quantifiers; the hexagon hypothesis is unverified for LoRA | Restated as A-universal / A-class (cycle condition, P interior) / A-analytic (one open set of attained margins forces linearity for analytic losses) |
+| The hinge is blind again on triangles whose margins are all past δ (g(a) + g(b) − g(a + b) = −δ) | Checked numerically; catalogue corrected |
+| (A.1) is a heuristic | Labelled as such |
+| Trained twin cells test Thm A only in expectation (80 % of prompts are trees under 3-of-6 subsampling) | Stated; the all-6-pair gradient diagnostic is the direct test |
+| ε vs tilt: the idea follows from known Borda results; the test (Borda-matched twin, anti-ordered cells) is the paper's best asset | Agreed; strengthened by adding an ε = 0, maximum-shift cell (m = 1) |
+| Biggest risk: every LLM effect lands inside noise, so "mixture = twin" is confirmed vacuously | Equivalence margins registered (TOST); E4.10 power simulated (robust because ε and the deficit are anti-ordered); noise-free readouts (gradient diagnostic, implied tilt) declared primary for the theory; "target shift" vs "damage" wording rule |
+| The truncation-tie ceiling is trivial and a validity threat | Agreed: it goes in methods and limitations. 33 % of responses are scored on cut-off text |
+
+E4 is now 18 runs (was 15). Tests: 30 pass.

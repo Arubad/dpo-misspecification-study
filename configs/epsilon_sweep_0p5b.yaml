@@ -79,4 +79,6 @@ sweep_minimum: {beta: [0.1], seed: [0, 1, 2]}
 # KL projection onto BT: same Borda scores, epsilon = 0).  Theory (paper/notes/tabular_testbed.md T1) predicts mixture = twin.
 # [delegated] 2026-12-04, theory.md T2.6/E4.9: two cells that pull epsilon and the target tilt apart.  m=0.8 has lower
 # epsilon than m=0.5 but more tilt; the symmetric three-annotator mixture (r*, r* +/- lam f) has more epsilon and no tilt.
-cells_minimum: [{minority_mass: 0.2}, {minority_mass: 0.5}, {minority_mass: 0.5, bt_twin: true}, {minority_mass: 0.8}, {minority_mass: 0.5, K: 3}]
+# [delegated] amendment 2026-12-04d: m=1 (every label from r* + lam f; a single BT annotator, epsilon = 0 exactly) has the
+# largest predicted target shift of any cell (pilot deficit 0.19).  Runs last.  Secondary analysis only; H2 uses m <= 0.5.
+cells_minimum: [{minority_mass: 0.2}, {minority_mass: 0.5}, {minority_mass: 0.5, bt_twin: true}, {minority_mass: 0.8}, {minority_mass: 0.5, K: 3}, {minority_mass: 1.0}]

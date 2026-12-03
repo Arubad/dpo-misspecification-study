@@ -201,3 +201,17 @@ def test_severity_follows_tilt_not_epsilon_and_k3_stays_out_of_h2():
     assert abs(cells["m=0.5|K=2|eta=0|twin=1"]["epsilon"]) < 1e-12
     # the K=3 runs (win 0.69) must not leak into H2's m=0.5 cell (win 0.58)
     assert rep["H2"]["bt_twin"]["0.5"]["win_rate_mixture_minus_twin"]["mean"] == 0.0
+
+
+def test_h2_uses_only_registered_masses_and_twin_tost_flags():
+    """m = 0.8 and m = 1 are severity cells (amendment 2026-12-04d): they appear in the severity table, not in H2's curve."""
+    root = _tree()
+    for s in range(3):
+        _write(root, "E4_epsilon_sweep", {"minority_mass": 0.8, "K": 2, "seed": s}, 0.52, 100)
+        _write(root, "E4_epsilon_sweep", {"minority_mass": 1.0, "K": 2, "seed": s}, 0.50, 100)
+        _write(root, "E4_epsilon_sweep", {"minority_mass": 0.5, "K": 2, "bt_twin": True, "seed": s}, 0.58, 100)
+    rep = analyze(root)
+    masses = [c["minority_mass"] for c in rep["H2"]["curve"]]
+    assert 0.8 not in masses and 1.0 not in masses and 0.5 in masses
+    assert "m=1|K=2|eta=0|twin=0" in rep["severity"]["cells"] and "m=0.8|K=2|eta=0|twin=0" in rep["severity"]["cells"]
+    assert rep["H2"]["bt_twin"]["0.5"]["tost_win_rate"] in ("equivalent", "inconclusive", "different", "no CI")
