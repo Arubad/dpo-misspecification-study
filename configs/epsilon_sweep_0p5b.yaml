@@ -77,4 +77,6 @@ sweep: {minority_mass: [0.1, 0.2, 0.35, 0.5], beta: [0.1], seed: [0, 1, 2]}
 sweep_minimum: {beta: [0.1], seed: [0, 1, 2]}
 # [delegated] amendment 2026-12-04: the BT twin of the m=0.5 mixture (labels sigma(r_proj,i - r_proj,j), the per-prompt
 # KL projection onto BT: same Borda scores, epsilon = 0).  Theory (paper/notes/tabular_testbed.md T1) predicts mixture = twin.
-cells_minimum: [{minority_mass: 0.2}, {minority_mass: 0.5}, {minority_mass: 0.5, bt_twin: true}]
+# [delegated] 2026-12-04, theory.md T2.6/E4.9: two cells that pull epsilon and the target tilt apart.  m=0.8 has lower
+# epsilon than m=0.5 but more tilt; the symmetric three-annotator mixture (r*, r* +/- lam f) has more epsilon and no tilt.
+cells_minimum: [{minority_mass: 0.2}, {minority_mass: 0.5}, {minority_mass: 0.5, bt_twin: true}, {minority_mass: 0.8}, {minority_mass: 0.5, K: 3}]

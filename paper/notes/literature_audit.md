@@ -136,3 +136,58 @@ C3 belongs in either paper as the harness-validation figure.
 **Claims to avoid:** "we prove DPO performs Borda count" (Siththaranjan; Shirali Prop 4.2); "first study of DPO under non-BT preferences" (Wills et al.; Shirali et al.; Dumoulin et al.); "first synthetic annotator with length bias" (Shirali §7.3; Dumoulin §5.2); "AuxDPO fails under policy-class misspecification" (it does what Prop 9 says); "DPO absorbs length" as a finding (Park et al.; Singhal et al.).
 
 **Before writing related work:** read Wills et al. in full; re-verify theorem numbers from PDFs; confirm the three from-memory citations (Dubois, Singhal, Chowdhury); locate or drop CoDPO; run the Semantic Scholar sweep in REVIEW.md §6.
+
+---
+
+## Follow-up: Theorem A
+
+Date: 2026-12-04. Scope: `paper/notes/theory.md`, Theorem A (which pairwise losses see non-BT structure) and its loss catalogue. Same method and same limits as above: HTML reads through a summarising fetch tool, short quotes, equation numbers to be re-verified against PDFs. Rajkumar & Agarwal (ICML 2014), Calauzènes et al., Ravikumar–Tewari–Yang and Shah–Wainwright were searched for but not opened; nothing in the search results pointed to the characterisation, which is weaker evidence than a read.
+
+### 1. Is the characterisation published?
+
+**Verdict: partially known. Sufficiency is known in three separate forms; the "if and only if" and the cubic-order statement were not found.**
+
+Known pieces:
+
+- **Squared loss depends only on the weighted Borda vector.** Azar et al., arXiv 2310.12036 (read): setting Ψ to the identity gives Eq. (8), "direct regularized optimisation of *total preferences*", where p*(y ≻ μ) = E_{y′∼μ} p*(y ≻ y′). That is the μ-weighted Borda score under another name. Tang et al., arXiv 2402.05749 (read): for the squared loss the optimal reward is a constant away from "p(y ≻ μ) = E_{y′∼μ}[p(y ≻ y′)]" with no assumption on the preference structure, while the logistic result is stated only when "the ground truth preference satisfies a BT model". Tang et al. also say "we do not make any assumption on the preference structure", so the GPO family is already posed for non-BT labels; they do not ask which f see the non-BT part.
+- **Cycle flows are orthogonal to score differences.** Jiang, Lim, Yao, Ye, "Statistical ranking and combinatorial Hodge theory", arXiv 0811.1067 (search summary only): the least-squares global ranking is the gradient-flow part of the pairwise edge flow, the cyclic part (curl plus harmonic) is orthogonal to it, and the solution generalises Borda count to incomplete data. Theorem A(ii) is this orthogonality: with linear g the label term is the inner product of the flow w·(P − ½) with a gradient flow d, so only its divergence, the weighted Borda vector, survives. The triangle flow in A(iii) is a curl basis element, and A(iv) is "a forest carries no cycles". Wills et al.'s triangle-curl (2610.25856) is the same object.
+- **Logistic loss: win counts are sufficient.** Bühlmann & Huber 1963 and Joe 1988, as in C1.
+- **Borda as row sums of a skew-symmetric aggregate.** Duchi, Mackey, Jordan, "The asymptotics of ranking algorithms", arXiv 1204.1688 (read): §5.1, "the Borda count assigns the scores s = A1". Theorems 2–3 show convex pairwise surrogates Σ h(Y_ij)ϕ(α_i − α_j) are not consistent even under low noise. That is a consistency result for a ranking loss, not a statement about which ϕ reduce to row sums, and no "iff" on ϕ is given.
+- **Differential Voting**, arXiv 2601.18824 (read): Table 1 labels logistic, exponential and hinge all "Borda-like scoring", by citation. Its Proposition 1 is per pair only, and the paper says it "does not characterize the multi-alternative aggregation rule". It gives no condition on the loss.
+
+Not found anywhere:
+
+- the statement that a margin loss is Borda-sufficient for every model class **iff** g(x) = f(x) − f(−x) is linear on attained margins;
+- the necessity argument (a covered triangle forces g(a) + g(b) = g(a + b));
+- the observation that g is odd, so every smooth loss is Borda-sufficient to second order and sees non-BT structure only at cubic order in the margins;
+- any numerical or LLM test of mixture versus twin across loss families.
+
+Assessment. The proof is elementary (Hodge orthogonality plus Cauchy's functional equation) and a referee who knows HodgeRank will say sufficiency is immediate. The necessity direction and the cubic-order remark are small, and they are the part I could not find. Defensible wording: "we characterise, within the GPO family, the losses whose population objective is blind to the cyclic (non-BT) part of the preferences", citing Azar et al. and Tang et al. for the squared-loss case, Jiang et al. for the orthogonality, and Differential Voting's Table 1 as the claim being refined. Do not call it a new theorem about Borda count. The practical corollary that corrects a published table (exponential and hinge are Borda-like only at small margins) is the most citable part, and theory.md's own numbers show the effect on win-rate is under one point, which should be stated alongside.
+
+### 2. Loss forms checked against the papers
+
+| theory.md row | Published form | g(x) in theory.md | Status |
+|---|---|---|---|
+| DPO logistic | Tang Table 1: log(1 + exp(−βρ_θ)), ρ_θ = log-ratio difference to π_ref | −x | correct |
+| R-DPO | Park et al. Eq. 9: logistic of margin + α\|y_w\| − α\|y_l\| | −x (shift is antisymmetric, so it is a shift of h) | correct |
+| cDPO | Chowdhury et al. Eq. (11), attributed to Mitchell: (1−ε)·L(w,l) + ε·L(l,w) | −(1−2e)x | correct |
+| robust DPO | Chowdhury et al., arXiv 2403.00409, Eq. (12): [(1−ε)L(w,l) − εL(l,w)]/(1−2ε) | −x/(1−2e) | correct |
+| IPO | Azar et al. Eq. (17): (h_π − τ⁻¹/2)², h_π the log-ratio difference. Tang writes (βρ_θ − 1)²; Chowdhury writes (βh − ½)² | −4c·x | correct; c depends on which scaling is used (1/(2τ), 1 or ½) |
+| hinge "SLiC-HF" | Zhao et al., arXiv 2305.10425, Eq. 4: max(0, δ − log P_θ(y⁺\|x) + log P_θ(y⁻\|x)) − λ log P_θ(y_ref\|x), δ = 1. Tang's "SLiC" row is max(0, 1 − βρ_θ) | formula correct | **label needs a fix**, see below |
+| truncated quadratic | Tang Table 1: (max(0, 1 − βρ_θ))² | −4x for \|x\| ≤ 1 | correct |
+| exponential | Tang Table 1: exp(−βρ_θ) | −2 sinh x | correct |
+| savage | Tang Table 1: 1/(1 + exp(βρ_θ))² | −tanh(x/2) | correct |
+| sigmoid "ROPO-type" | Liang et al., arXiv 2404.04102, Eq. 11: ℓ_ropo = [4α/(1+α)²]·ℓ_dpo + [4α²/(1+α)²]·σ(−m) | −tanh(x/2) for the σ(−m) term alone | **incomplete**, see below |
+| SimPO | Meng et al., arXiv 2405.14734, Eq. (6): −log σ((β/\|y_w\|) log π_θ(y_w\|x) − (β/\|y_l\|) log π_θ(y_l\|x) − γ), no reference model | sp(γ−x) − sp(γ+x) | correct |
+
+I re-derived every g(x) and every entry of the last column by hand; the algebra is right, including 1/6, 1/12 and 0.015 at γ = 0.5.
+
+Rows to change:
+
+1. **SLiC-HF.** The original loss has **no reference policy**: the margin is the raw log-probability difference, and the regulariser is a label-free cross-entropy term (which does not affect Borda-sufficiency). Two consequences. (a) The reference-relative hinge is Tang et al.'s GPO rendering; label the row "hinge: GPO's SLiC; original SLiC-HF uses raw log-probabilities". (b) For original SLiC-HF the margin at initialisation is a difference of whole-sequence log-probabilities, which is usually far above δ = 1, so it starts outside the linear region. "Borda-sufficient while all margins are below δ" then never applies. This is my inference from the formula, not something the paper states.
+2. **ROPO.** The full loss mixes the logistic and sigmoid terms, so g(x) = −[4α/(1+α)²]·(x + α·tanh(x/2)), and \|g‴(0)/(6g′(0))\| = α/(24 + 12α): 0.073 at the paper's recommended α = 14, not 1/12. ROPO also filters out the largest-loss samples ("we filter out the N−Nρ samples with the largest losses"), which is a label-dependent weight and puts the full method outside Theorem A's class. The row should say "sigmoid term of ROPO" or give the combined g.
+3. **SimPO.** Add that typical values are β = 2.0–2.5 and γ = 0.5–1.5 on a length-normalised margin, so the catalogue's "0.015 at γ = 0.5" is the low end; at γ = 1.5 the ratio is \|σ″(1.5)\|/(6σ(1.5)) ≈ 0.019. SimPO's margin also has no reference, so (0,0) ∈ 𝒜 is not automatic at initialisation; necessity then needs the "constant on 𝒜" form of A(iii).
+
+### 3. The SimPO conflict with C4.1
+
+theory.md is right and C4.1 above is wrong on this point. SimPO's γ sits inside the sigmoid and does not change sign when the label flips, so the two label outcomes cost sp(γ − x) and sp(γ + x), and g is not linear for γ ≠ 0. R-DPO's length term does flip sign with the label, so it is a shift of h and stays linear. Corrected C4.1 list: exactly Borda-sufficient are DPO, R-DPO, AuxDPO, cDPO, robust DPO and IPO; not Borda-sufficient are exponential, savage, ROPO and SimPO with γ ≠ 0; hinge and truncated quadratic are sufficient only while every margin is inside the kink. C4.1's hinge statement ("false once \|d\| > 1") agrees with theory.md.
