@@ -65,7 +65,7 @@ Because DPO sees labels only through the Borda vector (Thm A), what each label c
 | m = 0.5 BT twin | 0 | 0.37 | 0.055 |
 | m = 0.8 | 2.8e-4 | 0.63 | 0.130 |
 
-ε and the predicted damage are rank-correlated −0.56 across these cells, so E4 can separate "distance from BT" from "target tilt" as the cause of damage. Registered as E4.10–E4.11 (amendment 2026-12-04c). One earlier prediction is expected to miss: E4.9 said the symmetric three-annotator mixture has tilt 0 ± 0.03, but with the cache's reward–sentiment correlation (0.16) its target tilt is −0.06.
+ε and the predicted damage are rank-correlated −0.66 across these cells (−0.71 with the m = 1 cell added later; first reported as −0.56 from a hand calculation, corrected), so E4 can separate "distance from BT" from "target tilt" as the cause of damage. Registered as E4.10–E4.11 (amendment 2026-12-04c). One earlier prediction is expected to miss: E4.9 said the symmetric three-annotator mixture has tilt 0 ± 0.03, but with the cache's reward–sentiment correlation (0.16) its target tilt is −0.06.
 
 **Testbed check of the mechanism (CPU, 30 s; `paper/notes/theory_checks/check_severity_tabular.py`).** In a tabular world matched to the pilot's statistics, the label-only predicted deficit 1 − cos(target, r\*) predicts each cell's relative r\*-gain loss in size, not just in order: m = 0.5 predicted 0.065, measured 0.067–0.074; m = 0.8 predicted 0.153, measured 0.150–0.158; across the six cells Spearman with the deficit is 0.94–1.0, with ε −0.54 to −0.71, in all three regimes (near the reference, at the optimum, and one epoch of sampled labels with an MLP policy). Written up in theory.md under "Label-only target geometry".
 
@@ -85,3 +85,5 @@ A separate model instance (Fable) was asked to critique novelty, check Theorem A
 | The truncation-tie ceiling is trivial and a validity threat | Agreed: it goes in methods and limitations. 33 % of responses are scored on cut-off text |
 
 E4 is now 18 runs (was 15). Tests: 30 pass.
+
+**03:20–03:35: paper draft revised** (`paper/draft.md`, by a delegated agent; body 3,655 words, was 4,490). It now leads with the ε-versus-target-shift contrast, presents Theorem A as an organising result with prior art credited, applies the "target shift" / "damage" wording rule, moves the length material into methods and limitations (E3.1 reported as falsified), and adds the testbed severity table, the pilot-cache prediction table (with m = 1) and placeholders for E4.10, E4.11 and the TOST tests. All LLM numbers remain placeholders.

@@ -634,7 +634,7 @@ Pilot cache (150 prompts; within-prompt SD of z r\* 0.56, of z f 0.51, corr 0.16
 | m = 0.8 | 2.8e-4 | 0.629 / 0.649 | 0.86 / 0.94 | 0.130 |
 | K = 3, m = 0.5 | 8.9e-4 | −0.060 / −0.069 | 0.94 / 0.87 | 0.005 |
 
-Across the six label cells the severity analysis compares (η, m = 0.2, 0.5, twin, 0.8, K = 3), the rank correlation between ε and the predicted deficit is −0.56: the design separates the two explanations. Two registered numbers move with the cache: E4.2's tilt at m = 0.5 (0.41–0.43 at ρ = 0) becomes 0.37 at the cache's ρ = 0.16, still inside its falsification band; and **E4.9's "K = 3 tilt 0 ± 0.03" is expected to fail**: with ρ ≠ 0 the r\* + f and r\* − f annotators saturate differently, so the symmetric mixture's target has tilt −0.06, not 0.
+Across the six label cells the severity analysis compares (η, m = 0.2, 0.5, twin, 0.8, K = 3), the rank correlation between ε and the predicted deficit is −0.66 (−0.71 with m = 1; computed by `check_cache_predictions.py`): the design separates the two explanations. Two registered numbers move with the cache: E4.2's tilt at m = 0.5 (0.41–0.43 at ρ = 0) becomes 0.37 at the cache's ρ = 0.16, still inside its falsification band; and **E4.9's "K = 3 tilt 0 ± 0.03" is expected to fail**: with ρ ≠ 0 the r\* + f and r\* − f annotators saturate differently, so the symmetric mixture's target has tilt −0.06, not 0.
 
 Registered before the full cache report and before any training (the full cache's values of this table, produced by notebook 03, are the targets):
 

@@ -132,6 +132,20 @@
       "borda_cos_rel": 0.9954136441635995,
       "opt_cos_rel": 0.9841533800479952,
       "pred_rgain_deficit_near_ref": 0.004586355836400546
+    },
+    "m1.0": {
+      "epsilon": 2.658964085795716e-17,
+      "borda_tilt": 0.8195090516679091,
+      "borda_coef_rstar": 1.072909666490122,
+      "borda_cos_rstar": 0.7898134344500887,
+      "opt_tilt": 1.0000000001113116,
+      "opt_coef_rstar": 2.000000006752168,
+      "opt_cos_rstar": 0.7883064735090493,
+      "borda_coef_rstar_rel": 0.8308021652601919,
+      "opt_coef_rstar_rel": 1.000000006412075,
+      "borda_cos_rel": 0.8115367902359704,
+      "opt_cos_rel": 0.7883065105819187,
+      "pred_rgain_deficit_near_ref": 0.18846320976402964
     }
   }
 }

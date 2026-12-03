@@ -33,6 +33,7 @@ CELLS = {
     "m0.5_twin": dict(K=2, m=0.5, twin=True),
     "m0.8": dict(K=2, m=0.8),
     "K3_m0.5": dict(K=3, m=0.5),
+    "m1.0": dict(K=2, m=1.0),
 }
 
 
