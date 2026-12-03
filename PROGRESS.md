@@ -88,11 +88,11 @@ E4 is now 18 runs (was 15). Tests: 30 pass.
 
 **03:20–03:35: paper draft revised** (`paper/draft.md`, by a delegated agent; body 3,655 words, was 4,490). It now leads with the ε-versus-target-shift contrast, presents Theorem A as an organising result with prior art credited, applies the "target shift" / "damage" wording rule, moves the length material into methods and limitations (E3.1 reported as falsified), and adds the testbed severity table, the pilot-cache prediction table (with m = 1) and placeholders for E4.10, E4.11 and the TOST tests. All LLM numbers remain placeholders.
 
-## 2026-12-04, 05:01–05:40: full cache built; registered cache predictions scored
+## 2026-12-04, 05:01–05:10: full cache built; registered cache predictions scored
 
 **Notebook 02 (GPU, about 2 h 15 min) finished**: 5,000 train prompts × 4 responses, plus 300 eval prompts with reference answers. 61 % of responses finish before the 256-token cap (39 % are truncated). Within-prompt SD of z r\* 0.54, of z f 0.57, corr 0.11; corr(z r\*, length) 0.21.
 
-**Notebooks 03 and 04 failed on their first attempt** (about 2 minutes each, about 2 GPU-minutes lost). Neither found its attached input (`importing: []`): Kaggle mounted notebook 02's output at `/kaggle/input/notebooks/<user>/<slug>/results`, depth 4, and `find_input_results` pruned at depth 4 *before* checking the folder name. Fixed in 31acbe3 (name checked first, depth 6, the input tree printed when nothing is found; a regression test fails on the old code). Both relaunched at about 05:15. Notebook 04 (positive control, GPU) was attached to 02 directly, because training reads nothing that 03 writes. 03's ε and geometry files are needed only by the analysis notebook (10). This takes 03 off the GPU critical path.
+**Notebooks 03 and 04 failed on their first attempt** (about 2 minutes each, about 2 GPU-minutes lost). Neither found its attached input (`importing: []`): Kaggle mounted notebook 02's output at `/kaggle/input/notebooks/<user>/<slug>/results`, depth 4, and `find_input_results` pruned at depth 4 *before* checking the folder name. Fixed in 31acbe3 (name checked first, depth 6, the input tree printed when nothing is found; a regression test fails on the old code). Both relaunched at about 05:05. Notebook 04 (positive control, GPU) was attached to 02 directly, because training reads nothing that 03 writes. 03's ε and geometry files are needed only by the analysis notebook (10). This takes 03 off the GPU critical path.
 
 **Cache predictions, scored locally** (the same code as notebook 03, run on the downloaded cache; 03's own output will be checked against it):
 
