@@ -89,19 +89,32 @@ def import_previous_results(prev_dir: Optional[str] = None) -> Optional[str]:
     return dst if found else None
 
 
-def find_input_results(root: str = "/kaggle/input", max_depth: int = 4) -> list:
-    """Every ``results`` directory under the attached Kaggle inputs (how deep Kaggle mounts them varies)."""
+def find_input_results(root: str = "/kaggle/input", max_depth: int = 6) -> list:
+    """Every ``results`` directory under the attached Kaggle inputs (how deep Kaggle mounts them varies:
+    ``/kaggle/input/<slug>/results`` or ``/kaggle/input/notebooks/<user>/<slug>/results``).
+
+    The name is checked before the depth limit, so a ``results`` folder at exactly ``max_depth`` is found.
+    If nothing is found under an existing input root, the top of the tree is printed so the mount layout
+    shows up in the notebook log.
+    """
     out = []
     if not os.path.isdir(root):
         return out
     base = root.rstrip(os.sep).count(os.sep)
     for d, subdirs, _ in os.walk(root):
-        if d.count(os.sep) - base >= max_depth:
-            subdirs[:] = []
-            continue
         if os.path.basename(d) == "results":
             out.append(d)
             subdirs[:] = []
+            continue
+        if d.count(os.sep) - base >= max_depth:
+            subdirs[:] = []
+    if not out:
+        print(f"find_input_results: no 'results' folder under {root}; layout:")
+        for d, subdirs, files in os.walk(root):
+            depth = d.count(os.sep) - base
+            print("  " * depth + (os.path.basename(d) or d) + "/", f"({len(files)} files)")
+            if depth >= 4:
+                subdirs[:] = []
     return sorted(out)
 
 

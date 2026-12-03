@@ -31,6 +31,18 @@ def test_import_merges_several_inputs_once(tmp_path, monkeypatch):
     assert (dst / "cache" / "responses.parquet").read_text() == "being read by a shard"
 
 
+def test_finds_results_mounted_at_max_depth(tmp_path, capsys):
+    # Kaggle mounts kernel outputs at /kaggle/input/notebooks/<user>/<slug>/results: depth 4 below the input root
+    deep = tmp_path / "in" / "notebooks" / "user" / "dpo-misspec-02-build-cache" / "results"
+    _write(str(deep / "cache" / "responses.parquet"), "cache")
+    assert kaggle_env.find_input_results(str(tmp_path / "in"), max_depth=4) == [str(deep)]
+    # nothing named results: the layout is printed for the log
+    empty = tmp_path / "in2" / "notebooks" / "user" / "slug"
+    _write(str(empty / "other" / "f.txt"))
+    assert kaggle_env.find_input_results(str(tmp_path / "in2")) == []
+    assert "layout" in capsys.readouterr().out
+
+
 def test_no_inputs(tmp_path, monkeypatch):
     monkeypatch.setenv("RESULTS_ROOT", str(tmp_path / "results"))
     monkeypatch.delenv("PREV_RESULTS", raising=False)
