@@ -21,6 +21,6 @@ def test_odd_part_linearity():
     odd = {a: torch.stack([_loss(a, x.view(1)) - _loss(a, -x.view(1)) for x in xs]) for a in ("dpo", "hinge", "exp")}
     assert torch.allclose(odd["dpo"], -xs, atol=1e-5)            # logistic: f(z) - f(-z) = -z exactly
     inner = xs.abs() <= 1
-    assert torch.allclose(odd["hinge"][inner], -xs[inner], atol=1e-6)   # hinge: linear only inside |z| <= 1
-    assert not torch.allclose(odd["hinge"], -xs, atol=1e-2)
+    assert torch.allclose(odd["hinge"][inner], -2 * xs[inner], atol=1e-6)   # hinge: (1-z)-(1+z) = -2z, linear only inside |z| <= 1
+    assert not torch.allclose(odd["hinge"], -2 * xs, atol=1e-2)
     assert not torch.allclose(odd["exp"], -2 * xs, atol=1e-1)      # exp: -2 sinh z
