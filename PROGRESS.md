@@ -110,3 +110,16 @@ E4 is now 18 runs (was 15). Tests: 30 pass.
 Nothing in the design changes. The E3 levels {0.02, 0.1, 0.3} still give P(longer) = 0.61 / 0.72 / 0.77, against a ceiling of 0.82.
 
 **05:12: notebook 03 (CPU) finished.** Its cache report is identical to the local run. Its ε and target geometry use the first 2,000 train prompts, so they differ from the local 5,000-prompt numbers in the third decimal (m = 0.5 deficit 0.088 vs 0.085). They are archived in `paper/notes/data/nb03/` and are the official E4.11 targets; the rank correlations are unchanged. The testbed, re-matched to the full cache with m = 1 added, gives Spearman(loss, deficit) 0.93–0.96 and Spearman(loss, ε) −0.46 to −0.61, with the deficit within 10 % of the loss on tilted cells (draft Table 5 updated). Notebook 04 (positive control) is still training.
+
+**05:20–05:35: consistency audit of the draft against theory.md** (a delegated read-only agent; it checked Theorem A's proofs, the catalogue's cubic ratios, Proposition 2, the ε bound and the tables by hand). Findings acted on:
+- **Error in both theory.md T1.2 and the draft.** "The identity holds for all θ iff w ∝ v" is false for a single label distribution: zero divergence of w(P − Q) suffices, and for K = 4 there are positive weights not proportional to v that achieve it. It is true for every P; the proof is added in both places.
+- **Hinge exception.** "Blind again past δ" needs a fixed ordering of the triangle. In general φ = δ[sgn(a+b) − sgn a − sgn b]; the proof now covers this.
+- **Missing hypotheses restored:**
+  - "Borda and optimum tilt within 0.03" holds at λ = 1, ρ = 0.
+  - AuxDPO's natural-gradient form needs F ≻ 0 and connected coverage; it holds for the expected weights, not for 4 of the 20 realised subsets.
+  - A-analytic needs θ ↦ h_θ to be C¹.
+- **Wording:**
+  - The deficit is now always defined relative to the baseline.
+  - The novelty claim for "arbitrary classes" is softened, since that part is immediate.
+  - "Within 10 %" is replaced by the true range (13 % near the reference, 30 % worst case, at m = 0.2).
+- **Not yet done:** notation clashes (ρ, w and c each have two meanings).
