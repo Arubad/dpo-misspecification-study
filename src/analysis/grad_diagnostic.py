@@ -32,10 +32,11 @@ from ..train.dataset import collate, encode_prompt_response, sequence_logprobs
 G_PRIME = {
     "logistic": lambda d: -torch.ones_like(d),                       # f = -log sigmoid(d): g(x) = -x
     "exp": lambda d: -2.0 * torch.cosh(d),                           # f = exp(-d): g(x) = -2 sinh x
+    "sigmoid": lambda d: -0.5 / torch.cosh(d / 2.0) ** 2,            # f = sigmoid(-d) (same g as savage): g(x) = -tanh(x/2)
     "hinge": lambda d: torch.where(d.abs() <= 1.0, -2.0 * torch.ones_like(d), -torch.ones_like(d)),  # f = max(0, 1-d)
 }
 # |g'''(0) / (6 g'(0))| for the cubic-order prediction (A.1); the hinge is exactly linear below |d| = 1
-CUBIC = {"logistic": 0.0, "exp": 1.0 / 6.0, "hinge": 0.0}
+CUBIC = {"logistic": 0.0, "exp": 1.0 / 6.0, "sigmoid": 1.0 / 12.0, "hinge": 0.0}
 
 
 def _pair_coefficients(P: Dict, Q: Dict, d: torch.Tensor, gprime, n: int) -> torch.Tensor:
@@ -49,7 +50,7 @@ def _pair_coefficients(P: Dict, Q: Dict, d: torch.Tensor, gprime, n: int) -> tor
 
 
 def gradient_diagnostic(model, tok, groups: Sequence[List[Dict]], annot: Dict, beta: float, mp: int, ml: int, device,
-                        losses: Sequence[str] = ("logistic", "exp", "hinge"), system: str | None = None) -> Dict:
+                        losses: Sequence[str] = ("logistic", "exp", "sigmoid", "hinge"), system: str | None = None) -> Dict:
     params = [p for p in model.parameters() if p.requires_grad]
     acc = {(loss, part): [torch.zeros_like(p, dtype=torch.float32) for p in params] for loss in losses for part in ("diff", "label")}
     margins, chis = [], []
