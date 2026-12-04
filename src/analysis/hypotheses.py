@@ -294,7 +294,22 @@ def severity_table(rows: List[Dict], eps_by_cell: Dict[str, float], beta: float 
         g = geom_by_cell.get(k, {})
         cells[k]["pred_deficit"] = float(g.get("pred_rgain_deficit_near_ref", np.nan))
         cells[k]["pred_tilt_range"] = [g.get("borda_tilt", np.nan), g.get("opt_tilt", np.nan)]
-    out: Dict = {"baseline_rank_acc_majority": float(np.nanmean([r.get("rank_acc_majority", np.nan) for r in base])), "cells": cells}
+    # E4.11 as registered: measured implied tilt within +-0.10 of the cell's Borda tilt.  Secondary (amendment
+    # 2026-12-04f, declared after the baseline runs and before any E4 run): the same comparison after subtracting
+    # the baseline's measured tilt and the baseline's Borda tilt, which removes a tilt the policy acquires without
+    # any sentiment in the labels (feature learnability).
+    base_tilt = float(np.nanmean([r.get("implied_tilt_f", np.nan) for r in base]))
+    base_borda = float(geom_by_cell.get(base_key, {}).get("borda_tilt", np.nan))
+    for k, c in cells.items():
+        b = c["pred_tilt_range"][0]
+        b = float(b) if b is not None else float("nan")
+        c["e4_11_within_0p10"] = bool(abs(c["implied_tilt_f"] - b) <= 0.10) if np.isfinite(b) and np.isfinite(c["implied_tilt_f"]) else None
+        c["tilt_minus_baseline"] = c["implied_tilt_f"] - base_tilt
+        c["pred_tilt_minus_baseline"] = b - base_borda
+        ok = np.isfinite(c["tilt_minus_baseline"]) and np.isfinite(c["pred_tilt_minus_baseline"])
+        c["e4_11_baseline_subtracted_within_0p10"] = bool(abs(c["tilt_minus_baseline"] - c["pred_tilt_minus_baseline"]) <= 0.10) if ok else None
+    out: Dict = {"baseline_rank_acc_majority": float(np.nanmean([r.get("rank_acc_majority", np.nan) for r in base])),
+                 "baseline_implied_tilt_f": base_tilt, "baseline_borda_tilt": base_borda, "cells": cells}
     ks = [k for k in cells if np.isfinite(cells[k]["win_rate_loss"].get("mean", np.nan))]
     if len(ks) >= 3:
         loss = [cells[k]["win_rate_loss"]["mean"] for k in ks]

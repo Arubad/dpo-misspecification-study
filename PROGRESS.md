@@ -123,3 +123,19 @@ Nothing in the design changes. The E3 levels {0.02, 0.1, 0.3} still give P(longe
   - The novelty claim for "arbitrary classes" is softened, since that part is immediate.
   - "Within 10 %" is replaced by the true range (13 % near the reference, 30 % worst case, at m = 0.2).
 - **Not yet done:** notation clashes (ρ, w and c each have two meanings).
+
+## 2026-12-04, 10:10: positive control passed; E0 and E4 launched (amendment 2026-12-04f)
+
+**Notebook 04 (GPU, 05:05–10:10) passed its gate** with no tuning:
+
+| seed | win-rate vs reference (95 % CI) | r\* gain (95 % CI) | KL to ref | implied tilt f | train / wall h |
+|---|---|---|---|---|---|
+| 0 | 0.612 (0.558–0.665) | 0.235 (0.15–0.32) | 1.12 | 0.04 | 2.13 / 2.53 |
+| 1 | 0.615 (0.560–0.668) | 0.239 (0.16–0.32) | 1.33 | 0.17 | 2.18 / 2.59 |
+| 2 | 0.588 (0.535–0.640) | 0.239 (0.16–0.32) | 1.57 | 0.19 | 2.13 / 2.52 |
+
+Mean length 151 against the reference's 150; 37 % of generations truncated; rank accuracy against the majority annotator on held-out pairs 0.58–0.60.
+
+**Finding to watch.** The baseline learns a sentiment tilt of 0.13 on average although its labels contain none (Borda tilt −0.01). If this persists, E4.11 as registered fails in the same direction for every cell. It stays as registered; a baseline-subtracted comparison is declared as secondary before any E4 run (amendment 2026-12-04f (4)).
+
+**Budget.** About 2.6 h per run means the remaining 43 runs need about 55 session-hours against roughly 30 h per week. Schedule (amendment 2026-12-04f): E0 + E4 now, with E4 seed-major and at most 8 runs per session; then the rest of E4, E3, and E5 (likely next quota week). If cut, E4 loses seeds, not cells. New `sweep --seed-major --max-runs` options, with tests (34 pass).
