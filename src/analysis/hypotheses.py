@@ -347,6 +347,116 @@ def severity_table(rows: List[Dict], eps_by_cell: Dict[str, float], beta: float 
     return out
 
 
+def e4_13_fixed_step(rows: List[Dict], geom_by_cell: Dict[str, Dict], beta: float = 0.1, rho: float = 0.11,
+                     n_boot: int = 2000, seed: int = 0) -> Dict:
+    """E4.13 (amendment 2026-12-04h; reporting additions 2026-12-04i; theory.md T2.8).
+
+    Relative r*-gain loss 1 - gain/gain_baseline and KL ratio per label cell (DPO, full capacity, gamma = 0), over
+    the six E4 cells (flip-noise cells excluded: the eta control motivated the law).
+    (a) MAE of the fixed-step deficit vs the direction-law deficit against the measured loss; a bootstrap CI on the
+        MAE difference (resampling seeds within each cell and prompts jointly); a zero-deficit null; and the
+        direction law scored on gain/sqrt(KL), its own per-unit-KL regime.
+    (b) Spearman(KL ratio, predicted KL ratio); m = 1's ratio > 1.2 and K = 3's < 1.0.
+    2x2 Pi (secondary): measured (coef_r*, coef_f) = Pi (c_r, c_f) with the Borda target's coefficients in baseline
+        units, identified on the baseline and m = 1, scored on the other cells (tilt and r*-gain ratio, the latter
+        to first order prop. to coef_r + rho coef_f).
+    """
+    base = baseline(rows, beta)
+    base_key = label_cell_key({})
+    if not base:
+        return {"verdict": "inconclusive", "reason": "no baseline"}
+    groups: Dict[str, List[Dict]] = {}
+    for r in rows:
+        f = _factors(r)
+        if f.get("algorithm", "dpo") != "dpo" or f.get("capacity", "full") != "full" or abs(float(f.get("gamma", 0.0))) > 1e-12:
+            continue
+        if abs(float(f.get("beta", 0.1)) - beta) > 1e-12 or float(f.get("label_flip_eta", 0.0)) > 0:
+            continue
+        k = label_cell_key(f)
+        if k != base_key and f.get("seed") not in {_factors(x).get("seed") for x in groups.get(k, [])}:
+            groups.setdefault(k, []).append(r)
+    need = ("per_prompt_rstar_delta", "per_prompt_kl")
+    base = [r for r in base if all(x in r for x in need)]
+    for k in list(groups):
+        groups[k] = [r for r in groups[k] if all(x in r for x in need)]
+    keys = sorted(k for k in groups if k in geom_by_cell and groups[k])
+    if not keys:
+        return {"verdict": "inconclusive", "reason": "no E4 cells with geometry"}
+    arr = lambda rs, key: np.stack([np.asarray(r[key], dtype=float) for r in rs])
+    # paired by seed (E4.13(c)): each cell is compared with the baseline runs of the same seeds, since the
+    # baseline's KL varies by seed (1.1-1.6) far more than the predicted cell effects
+    bseed = {_factors(r)["seed"]: r for r in base}
+    keys = [k for k in keys if any(_factors(r)["seed"] in bseed for r in groups[k])]
+    if not keys:
+        return {"verdict": "inconclusive", "reason": "no seed-paired E4 cells with per-prompt arrays"}
+    for k in keys:
+        groups[k] = sorted([r for r in groups[k] if _factors(r)["seed"] in bseed], key=lambda r: _factors(r)["seed"])
+    PB = {k: [bseed[_factors(r)["seed"]] for r in groups[k]] for k in keys}
+    B_g = {k: arr(PB[k], "per_prompt_rstar_delta") for k in keys}
+    B_k = {k: arr(PB[k], "per_prompt_kl") for k in keys}
+    C_g = {k: arr(groups[k], "per_prompt_rstar_delta") for k in keys}
+    C_k = {k: arr(groups[k], "per_prompt_kl") for k in keys}
+    g = lambda k, f: float(geom_by_cell[k].get(f, np.nan))
+    pd_dir = np.array([g(k, "pred_rgain_deficit_near_ref") for k in keys])
+    pd_fs = np.array([g(k, "pred_rgain_deficit_fixed_step") for k in keys])
+    pk_fs = np.array([g(k, "pred_kl_rel_fixed_step") for k in keys])
+
+    def stats(sc, pi_):  # sc: per cell, indices into its seed-paired (cell, baseline) runs
+        gr = np.array([C_g[k][sc[k]][:, pi_].mean() / B_g[k][sc[k]][:, pi_].mean() for k in keys])
+        kr = np.array([C_k[k][sc[k]][:, pi_].mean() / B_k[k][sc[k]][:, pi_].mean() for k in keys])
+        return 1 - gr, kr, 1 - gr / np.sqrt(kr)
+
+    n_p = C_g[keys[0]].shape[1]
+    loss, klr, loss_per_kl = stats({k: np.arange(len(groups[k])) for k in keys}, np.arange(n_p))
+    mae = lambda pred, y: float(np.mean(np.abs(pred - y)))
+    rng = np.random.default_rng(seed)
+    diffs = []
+    for _ in range(n_boot):
+        sc = {k: rng.integers(0, len(groups[k]), len(groups[k])) for k in keys}
+        l_, _, _ = stats(sc, rng.integers(0, n_p, n_p))
+        diffs.append(mae(pd_fs, l_) - mae(pd_dir, l_))
+    lo, hi = (float(x) for x in np.percentile(diffs, [2.5, 97.5]))
+    a = {"mae_fixed_step": mae(pd_fs, loss), "mae_direction": mae(pd_dir, loss), "mae_zero_null": mae(np.zeros_like(loss), loss),
+         "mae_direction_on_gain_per_sqrt_kl": mae(pd_dir, loss_per_kl), "mae_diff_ci": [lo, hi]}
+    a["verdict"] = "met" if a["mae_fixed_step"] < a["mae_direction"] else "falsified"
+    min_seeds = min(len(groups[k]) for k in keys)
+    if len(keys) < 6 or min_seeds < 2:
+        a["verdict"] += f" (interim: {len(keys)} of 6 cells, min {min_seeds} seed(s); uninformative)"
+    out: Dict = {"n_cells": len(keys), "cells": {k: {"n_seeds": len(groups[k]), "rel_rstar_loss": float(loss[i]), "kl_ratio": float(klr[i]),
+                                                     "rel_loss_per_sqrt_kl": float(loss_per_kl[i]), "pred_direction": float(pd_dir[i]),
+                                                     "pred_fixed_step": float(pd_fs[i]), "pred_kl_ratio": float(pk_fs[i])}
+                                                 for i, k in enumerate(keys)},
+                 "min_seeds": min(len(groups[k]) for k in keys), "a": a}
+    k1, k3 = "m=1|K=2|eta=0|twin=0", "m=0.5|K=3|eta=0|twin=0"
+    rho_s = spearman(pk_fs, klr) if len(keys) >= 3 else float("nan")
+    kd = dict(zip(keys, klr))
+    b = {"spearman": rho_s, "kl_ratio_m1": float(kd.get(k1, np.nan)), "kl_ratio_k3": float(kd.get(k3, np.nan))}
+    b["verdict"] = ("inconclusive (m = 1 or K = 3 missing)" if not (k1 in kd and k3 in kd) else "falsified" if (np.isfinite(rho_s) and rho_s <= 0) or b["kl_ratio_m1"] < 1.0
+                    else "met" if rho_s >= 0.6 and b["kl_ratio_m1"] > 1.2 and b["kl_ratio_k3"] < 1.0 else "partly met")
+    out["b"] = b
+    # secondary: 2x2 Pi identified on the baseline and m = 1
+    coef = lambda rs: np.array([np.mean([r.get("coef_rstar", np.nan) for r in rs]), np.mean([r.get("coef_f", np.nan) for r in rs])])
+    tgt = lambda k: g(k, "borda_coef_rstar_rel") * np.array([1.0, g(k, "borda_tilt")])
+    if k1 in groups and k1 in geom_by_cell and base_key in geom_by_cell:
+        T = np.c_[tgt(base_key), tgt(k1)]
+        if abs(np.linalg.det(T)) > 1e-9:
+            Pi = np.c_[coef(base), coef(groups[k1])] @ np.linalg.inv(T)
+            gain = lambda c: c[0] + rho * c[1]
+            g0 = gain(Pi @ tgt(base_key))
+            pt, pg, et, eg = {}, {}, {}, {}
+            for i, k in enumerate(keys):
+                if k == k1:
+                    continue
+                c = Pi @ tgt(k)
+                pt[k], pg[k] = float(c[1] / c[0]), float(1 - gain(c) / g0)
+                mt = float(np.mean([r.get("implied_tilt_f", np.nan) for r in groups[k]]))
+                et[k], eg[k] = mt - pt[k], float(loss[i]) - pg[k]
+            out["pi2x2"] = {"identified_on": [base_key, k1], "Pi": Pi.tolist(), "pred_tilt": pt, "pred_rel_rstar_loss": pg,
+                            "tilt_error": et, "rel_loss_error": eg,
+                            "mae_rel_loss": float(np.mean(np.abs(list(eg.values())))) if eg else float("nan")}
+    return out
+
+
 # --------------------------------------------------------------------------- H3
 def _recovery(full: List[Dict], broken: List[Dict], fixed: List[Dict]) -> Dict:
     """Recovery = (fixed - broken) / (full - broken), pooled, with a paired clustered CI, plus the per-seed values."""

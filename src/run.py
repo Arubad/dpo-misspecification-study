@@ -134,12 +134,26 @@ def cmd_eval(args):
     _train_eval(cfg, do_train=False, do_eval=True)
 
 
+def _num_eq(a, b) -> bool:
+    try:
+        return abs(float(a) - float(b)) < 1e-12
+    except (TypeError, ValueError):
+        return False
+
+
 def cmd_sweep(args):
     base = load_yaml(args.config)
     cells = list(iter_cells(base, minimum=args.minimum))
     if getattr(args, "seed_major", False):
         # all cells at seed 0 first, then seed 1, ...: a budget cut drops seeds, never whole cells (amendment 2026-12-04f)
         cells = sorted(cells, key=lambda c: int(c.get("seed", base.get("train", {}).get("seed", 0))))
+    if getattr(args, "defer", ""):
+        # move cells matching any clause ("k=v,k=v;k=v") to the end, keeping order: a registered cut rule's cells run last
+        clauses = [dict(kv.split("=") for kv in cl.split(",")) for cl in args.defer.split(";") if cl]
+        seed0 = base.get("train", {}).get("seed", 0)
+        val = lambda c, k: c.get(k, seed0 if k == "seed" else None)
+        hit = lambda c: any(all(str(val(c, k)) == v or (val(c, k) is not None and _num_eq(val(c, k), v)) for k, v in cl.items()) for cl in clauses)
+        cells = [c for c in cells if not hit(c)] + [c for c in cells if hit(c)]
     if args.shard:
         i, n = (int(x) for x in args.shard.split("/"))
         cells = cells[i::n]
@@ -240,7 +254,7 @@ def main(argv=None):
     s = sub.add_parser("epsilon"); s.add_argument("--config", required=True); s.add_argument("--max-prompts", default=2000); s.set_defaults(fn=cmd_epsilon)
     for name, fn in (("train", cmd_train), ("eval", cmd_eval), ("online", cmd_online)):
         s = sub.add_parser(name); s.add_argument("--config", required=True); s.add_argument("--cell", default=""); s.set_defaults(fn=fn)
-    s = sub.add_parser("sweep"); s.add_argument("--config", required=True); s.add_argument("--minimum", action="store_true"); s.add_argument("--skip-existing", action="store_true"); s.add_argument("--shard", default=""); s.add_argument("--seed-major", action="store_true"); s.add_argument("--max-runs", type=int, default=0); s.set_defaults(fn=cmd_sweep)
+    s = sub.add_parser("sweep"); s.add_argument("--config", required=True); s.add_argument("--minimum", action="store_true"); s.add_argument("--skip-existing", action="store_true"); s.add_argument("--shard", default=""); s.add_argument("--seed-major", action="store_true"); s.add_argument("--max-runs", type=int, default=0); s.add_argument("--defer", default=""); s.set_defaults(fn=cmd_sweep)
     s = sub.add_parser("cache-report"); s.add_argument("--config", required=True); s.add_argument("--max-prompts", default=2000); s.set_defaults(fn=cmd_cache_report)
     s = sub.add_parser("prepare-eval"); s.add_argument("--config", required=True); s.set_defaults(fn=cmd_prepare_eval)
     s = sub.add_parser("log-sync"); s.add_argument("--results", default=None); s.set_defaults(fn=cmd_log_sync)

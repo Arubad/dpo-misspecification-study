@@ -7,7 +7,7 @@ from src.common.config import load_yaml, resolve, run_dir
 
 
 def _args(**kw):
-    d = dict(config="configs/epsilon_sweep_0p5b.yaml", minimum=True, skip_existing=True, shard="", seed_major=False, max_runs=0)
+    d = dict(config="configs/epsilon_sweep_0p5b.yaml", minimum=True, skip_existing=True, shard="", seed_major=False, max_runs=0, defer="")
     d.update(kw)
     return argparse.Namespace(**d)
 
@@ -94,3 +94,13 @@ def test_e4_12_affine_tilt_fit():
         rows.append({"_meta": {"factors": run_factors(resolve(base_cfg, dict(cell, seed=0)))}, "win_rate": 0.6, "implied_tilt_f": 0.13 + 1.2 * tau})
     e = severity_table(rows, {}, geom_by_cell=geom)["e4_12_affine_tilt"]
     assert e["n_cells"] == 4 and abs(e["slope_kappa"] - 1.2) < 1e-9 and abs(e["intercept"] - 0.13) < 1e-9 and e["verdict"] == "met"
+
+
+def test_defer_moves_registered_cut_cells_last(tmp_path, monkeypatch):
+    """E3's cut rule (amendment 2026-12-04b/f): gamma = 0.02 seeds 1-2 are dropped first, so they run last."""
+    monkeypatch.setenv("RESULTS_ROOT", str(tmp_path / "results"))
+    seen = _record(monkeypatch)
+    run.cmd_sweep(_args(config="configs/gamma_sweep_0p5b.yaml", seed_major=True, defer="gamma=0.02,seed=1;gamma=0.02,seed=2"))
+    assert len(seen) == 10
+    assert [(c.get("gamma"), c.get("seed")) for c in seen[-2:]] == [(0.02, 1), (0.02, 2)]
+    assert all(c.get("seed", 0) == 0 for c in seen[:4])

@@ -168,3 +168,14 @@ Mean length 151 against the reference's 150; 37 % of generations truncated; rank
 **16:05: T2.8 audited (Fable agent, adversarial brief).** Verdict: the derivation is a reasonable first-order heuristic; T2.8 overstated what E0 shows ("less signal, less movement" is firm; the linear law is only consistent). Its numbers checked here (train margin ratio 0.614, displacement 0.854). The 1 − 2η gradient attenuation follows from published flip-noise work (rDPO, arXiv 2403.00409), and the closest prior analysis is Im & Li, arXiv 2510.01458; the new part is the label-only fixed-budget predictions across misspecification types and the lengthen/shorten contrast. Acted on: T2.8 rewritten with caveats, conditions and citations; amendment 2026-12-04i adds reporting for E4.13 without changing its criteria; the trainer now logs pre-clip gradient norm and Adam m̂²/v̂ (test added; 36 tests pass). Still to do: the 2×2 Π predictor code, before the next E4 session; citations into the draft.
 
 **16:20: L1 gradient diagnostic (notebook 12, CPU) scored.** Logistic mixture-vs-twin relative gradient difference 2.6e-9 / 2.2e-9 at m = 0.5 / 0.8 (registered < 1e-5: holds; Thm A to float precision). Exponential 1.6e-3 / 1.0e-3 (registered range 1e-4 to 4e-3: holds; the falsifier "at the logistic's level" is far from triggered). But the heuristic (A.1) is 5× low against the registered "within 2×": a miss, reported. Its χ-scaling (0.62 vs 0.57) and the sigmoid = ½ exponential ratio (0.48) hold. Hinge ≈ 0 (0.17 % of margins exceed 1). Data in `paper/notes/data/nb12/`; theory.md and draft Table 9 filled.
+
+**19:20–20:30: prepared for the quota reset (owner: resets Sunday 2026-12-06).**
+- E4.13 analysis coded (`hypotheses.e4_13_fixed_step`, wired into `analyze`; seed-paired with the baseline, which the smoke run showed matters: unpaired KL ratios were 0.83 / 0.94 against paired 0.99 / 1.13); the 2×2 Π predictor and the reporting additions of 2026-12-04i included. Scores against the committed registered values (`paper/notes/data/target_geometry_fixed_step.json`).
+- Draft: new §3.5 (fixed training budget), related-work paragraph and five references (marked †), limitations updated.
+- Notebook 06 (E3) capped at 2 runs per T4 with the registered cut cells last (`--defer`; amendment 2026-12-04j). 38 tests pass.
+- **Plan from Sunday** (about 30 GPU-h; confirm the remaining quota first). Each GPU session ≈ 5.3 h and trains 4 runs.
+  1. 07 (E4) session 2, sources 04 + 07: seed 0 of twin, m = 0.8, K = 3, m = 1. Check the log's `importing:` line within minutes; it must list 07's own results (the two finished runs). If not, stop the session.
+  2. In parallel, 06 (E3) session 1, source 04: seed 0 of every γ and the determinism run.
+  3. 07 sessions 3–4: seeds 1 and 2 (12 runs, 3 sessions).
+  4. 06 session 2 if quota allows; E3's deferred cells and E5 (08) wait for the following week.
+  Total for steps 1–3: about 26.5 GPU-h; 06 session 2 adds 5.3.

@@ -110,6 +110,10 @@ The Borda tilt is below the naive $m\lambda$ and convex in $m$; the optimum tilt
 
 For a restricted class, the gap between the KL-regularised optimum and DPO's policy splits into expressivity, $\beta\min_{\pi\in\Pi_R}\mathbb E\,\mathrm{KL}(\pi\|\pi^*)$, and a projection-distortion remainder; this standard split is implicit in Gopalan et al. (Prop. 9 †) and Shi et al. (Prop. 3 †). For a log-linear class with exact null-space constraint and BT labels, with $F\succ 0$ and covered pairs connected in every prompt, AuxDPO's minimiser is one natural-gradient step from the reference for every such coverage (this holds for the expected all-pair weights; 4 of the 20 realised three-pair subsets leave a response uncovered): it removes the distortion (in the quadratic regime) and adds no capacity. Its loss is logistic in $h+\delta$, so by Corollary 1 it fits the same Borda target as DPO, tilt included.
 
+### 3.5 A fixed training budget: the target's size matters too
+
+Section 3.3's deficit, $1-\cos$ ratio, compares policies at equal distance from the reference. Our runs instead stop after a fixed number of steps (one epoch). Margins stay small throughout (held-out mean 0.03–0.05), so the DPO gradient is, to first order, $-\beta J^\top b$ at every step. If Adam's second-moment estimate is set by per-example gradient noise rather than by the mean gradient (batch signal-to-noise small, which we now log), its preconditioner does not depend on the labels, and the implicit reward moves by $\Delta h\approx cKb$ with a label-independent kernel $K$. To first order the r\* gain is then proportional to $\langle r^*,Kb\rangle$ and the KL to $\|Kb\|^2$: the *projection* of the target on r\*, not its direction alone. Flip noise rescales the target, $b\mapsto(1-2\eta)b$ (the attenuation behind robust DPO's correction, Chowdhury et al. 2024), so for any $K$ the η = 0.1 control should keep 0.80 of the r\* gain and 0.64 of the KL, while the direction law predicts no loss. We measured 0.76 and 0.62 (§5). This reading was formed after that result; we registered its forward predictions for the mixture cells (E4.13) before opening any of them. With an isotropic $K$, a crude placeholder, the label-only predictions differ by cell type. A tilted minority *lengthens* the target as well as turning it, so at a fixed step count it costs less than its turn alone ($m=1$: 0.12 against 0.28). Symmetric disagreement and flip noise *shorten* the target without turning it, which costs r\* gain at a fixed step count but nothing at a fixed KL (K = 3: 0.09 against 0.005; η: 0.20 against 0). The rank correlation with ε is −0.07 over the six mixture cells, so under either law ε does not order the damage.
+
 ## 4 Tabular testbed
 
 The testbed uses $K=4$ fixed responses per prompt, the study's annotator code, $s=2$, $\beta=0.1$, exact population losses, and tabular (a free logit per response), linear and MLP policies. Absolute win-rates do not transfer to an LLM; statements about labels, targets and gradients do.
@@ -171,7 +175,7 @@ Spearman(loss, deficit) is 0.93 / 0.96 / 0.93 in the three regimes; Spearman(los
 
 **AuxDPO.** In the instance of Gopalan et al.'s Proposition 3 (†) DPO reverses the preference and AuxDPO returns the predicted θ = −0.5. With features that cannot express $r^*$ and uniform coverage, expressivity is 97–99% of the win-rate gap and distortion 0.35%; under log-normal (SD 1.5) coverage distortion is 3.9% and AuxDPO improves win-rate from 0.542 to 0.553.
 
-## 5 LLM experiments (pre-registered; not yet run)
+## 5 LLM experiments (pre-registered; partly run)
 
 **Pre-registration.** H1–H3, their tests, models and seeds were frozen on 2026-10-13; all amendments are dated and precede any training run. All registered quantitative predictions (E0–E5, L1, and E3.1′, E3.7–E3.8, E4.10–E4.11 added 2026-12-04b/c) are reported hit or miss. H2 uses the pre-registered range $m\le 0.5$ only; $m=0.8$ and $m=1$ enter a secondary severity analysis. The theory predicts two registered clauses to fail: H2's refutation clause (the predicted loss at $m=0.5$ is inside the noise) and H3's policy-class clause (under uniform coverage there is almost nothing to recover).
 
@@ -277,14 +281,16 @@ The theory makes no prediction for H1's +25% threshold; E3.4 (γ = 0.2 vs 0.3) i
 
 **DPO under non-BT labels.** Wills et al. (2026, Thm 9, 12 †) define a triangle-curl that vanishes iff preferences are BT and bound the excess logistic risk below by it; Corollary 1 adds that this floor is constant in θ. Dumoulin et al. (2023, §5.2 †) and Shirali et al. (2025, §7.3 †) already train on synthetic annotator mixtures. Chowdhury et al. (2024) treat flip noise; Chidambaram et al. (2024) show binary comparisons do not identify latent user types.
 
+**Learning dynamics under noisy labels.** That symmetric label noise scales the expected signal by $1-2\eta$ is classical (van Rooyen et al., 2015 †) and underlies robust DPO's correction (Chowdhury et al., 2024). Im and Li (2025 †) analyse finite-step preference optimisation under flips in linear models, with $(1-2\varepsilon)^2$ in the sample complexity. Ren and Sutherland (2024, Prop. 1 †) give the one-step empirical-NTK form of DPO's change in log-probabilities, and Im and Li (2024 †) relate how fast alignment proceeds to how distinguishable the preferences are. Section 3.5 combines the one-step kernel picture with Theorem A to give label-only, fixed-budget predictions across kinds of misspecification. We claim only that combination and the lengthen/shorten contrast, not a new dynamics result.
+
 **Policy class and length.** Gopalan et al. (2025, Prop. 1, 3, 9 †) show DPO's projection can reverse preferences and AuxDPO recovers the in-class RLHF optimum; Shi et al. (2025, Prop. 3 †) compare RLHF and DPO in class. Park et al. (2024, §4.6 †) regress the implicit reward on length; Singhal et al. (2023 ‡), Dubois et al. (2024 ‡), Huang et al. (2024 ‡), SimPO, LD-DPO and SamPO (‡) study length bias, so the implied-γ intercept need not be zero.
 
 ## 7 Limitations
 
-- No LLM result exists yet; every bracketed entry is a prediction.
+- LLM results are partial: the baseline, the η control, the gradient diagnostic and two of 18 E4 runs. Every remaining bracketed entry is a prediction.
 - Theorem A and Corollary 1 are population statements with label-independent, symmetric pair weights; on-policy pair selection, label-dependent filtering and majority-vote aggregation break them. Trained twin cells test the identity only in expectation over the 3-of-6 subsample, under which 80% of prompts' covered graphs are trees.
 - A-analytic needs a class that moves two margins of one covered triangle independently; for LoRA this is assumed, not checked.
-- The predicted deficit is a near-reference quantity. It misses attenuation and any difference in how easily LoRA learns sentiment and r\*; if sentiment is easier, measured tilts will sit above the Borda tilts.
+- The direction-law deficit is an equal-distance quantity; at a fixed step count the target's size also matters (§3.5), and the fixed-step law's isotropic kernel is a placeholder. Both miss and any difference in how easily LoRA learns sentiment and r\*; if sentiment is easier, measured tilts will sit above the Borda tilts.
 - The LLM effects are small against 300 prompts × 3 seeds. E4.10's rank comparison is robust because the predicted deficits are large and do not follow ε; single-cell orderings need SE ≤ 0.02–0.04, and a null twin difference counts as equivalence only under the TOST margins.
 - Where ε is visible (nonlinear $g$), its measured effect is under one win-rate point, and we prove no sign.
 - 39% of cached responses are cut off at 256 tokens, so more than a third of responses are scored by the reward model on truncated text. The cap also bounds how length-driven labels can be and the headroom for H1's +25% threshold.
@@ -301,6 +307,8 @@ arXiv identifiers are as recorded in the literature audit. Entries marked (‡) 
 - Bühlmann, Huber. Pairwise comparison and ranking in tournaments. *Ann. Math. Statist.* 34:501–510, 1963. (‡)
 - Chidambaram, Seetharaman, Syrgkanis. Direct Preference Optimization with Unobserved Preference Heterogeneity. arXiv:2405.15065 / 2510.15716, 2024.
 - Chowdhury, Kini, Natarajan. Provably Robust DPO. arXiv:2403.00409, 2024.
+- Im, Li. Understanding the Learning Dynamics of Alignment with Human Feedback. arXiv:2403.18742, 2024. (†; abstract only)
+- Im, Li. How Well Can Preference Optimization Generalize Under Noisy Feedback? arXiv:2510.01458, 2025. (†; partly read)
 - Dubois, Galambosi, Liang, Hashimoto. Length-Controlled AlpacaEval. arXiv:2404.04475, 2024. (‡)
 - Duchi, Mackey, Jordan. The asymptotics of ranking algorithms. arXiv:1204.1688.
 - Dumoulin, Johnson, Castro, Larochelle, Dauphin. A density estimation perspective on learning from pairwise human preferences. arXiv:2311.14115, 2023.
@@ -318,6 +326,7 @@ arXiv identifiers are as recorded in the literature audit. Entries marked (‡) 
 - Mitchell. A note on DPO with noisy preferences (cDPO). 2023. (‡; cited via Chowdhury et al.)
 - Park, Rafailov, Ermon, Finn. Disentangling Length from Quality in DPO (R-DPO). arXiv:2403.19159, 2024.
 - Procaccia, Schiffer, Zhang. Clone-Robust AI Alignment. arXiv:2501.09254, 2025.
+- Ren, Sutherland. Learning Dynamics of LLM Finetuning. arXiv:2407.10490, 2024. (†)
 - Rafailov et al. Direct Preference Optimization. arXiv:2305.18290, 2023. (‡; id from memory)
 - Rajkumar, Agarwal. A statistical convergence perspective of algorithms for rank aggregation from pairwise data. ICML 2014. (‡; title from memory)
 - SamPO. arXiv:2406.10957, 2024. (‡; authors to be filled in)
@@ -326,6 +335,7 @@ arXiv identifiers are as recorded in the literature audit. Entries marked (‡) 
 - Singhal, Goyal, Xu, Durrett. A Long Way to Go: Investigating Length Correlations in RLHF. arXiv:2310.03716, 2023. (‡)
 - Siththaranjan, Laidlaw, Hadfield-Menell. Distributional Preference Learning. arXiv:2312.08358, ICLR 2024. (‡ title from memory)
 - Tang et al. Generalized Preference Optimization. arXiv:2402.05749, 2024.
+- van Rooyen, Menon, Williamson. Learning with Symmetric Label Noise: The Importance of Being Unhinged. arXiv:1505.07634, 2015. (†)
 - Wills, Li, Ying, Zhou. Statistical Learning Theory for Direct Preference Optimization. arXiv:2610.25856, 2026.
 - Xiao et al. Theoretical Tensions in RLHF. arXiv:2506.12350, 2025.
 - Zhao et al. SLiC-HF. arXiv:2305.10425, 2023.

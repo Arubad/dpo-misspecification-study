@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from ..common.stats import linear_fit
-from .hypotheses import _cell_table, _factors, baseline, control_eta, positive_control, severity_table, test_h1, test_h2, test_h3
+from .hypotheses import _cell_table, _factors, baseline, control_eta, e4_13_fixed_step, positive_control, severity_table, test_h1, test_h2, test_h3
 
 
 def load_epsilons(path: str) -> Dict[float, float]:
@@ -157,6 +157,13 @@ def analyze(results_root: str, epsilons: Dict[float, float] | None = None, beta:
         with open(geom_path) as f:
             geom_by_cell = json.load(f)
     report["severity"] = severity_table(rows, eps_by_cell, beta, geom_by_cell=geom_by_cell)
+    # E4.13 scores against the registered label-only values committed with amendment 2026-12-04h (notebook 03's
+    # output predates the fixed-step fields), so the analysis uses exactly what was registered
+    reg_geom = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                            "paper", "notes", "data", "target_geometry_fixed_step.json")
+    if os.path.exists(reg_geom):
+        with open(reg_geom) as f:
+            report["E4_13_fixed_step"] = e4_13_fixed_step(rows, json.load(f), beta)
     gates = [report["positive_control"].get("verdict", ""), report["control_eta"].get("verdict", "")]
     if any(g.startswith("FAILED") for g in gates):
         report["GATE"] = "a gate failed: per the pre-registration, no hypothesis verdict may be reported until it passes"
