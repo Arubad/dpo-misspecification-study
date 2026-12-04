@@ -1,0 +1,120 @@
+{
+ "n_pairs": 15000,
+ "steps": 469,
+ "final_loss": 0.7254374623298645,
+ "final_reward_acc": 0.375,
+ "last10_reward_acc": 0.55625,
+ "train_gpu_hours": 2.178200410803159,
+ "device": "cuda",
+ "adapter": "/kaggle/working/results/E_base_wellspecified/beta0p1_seed1/adapter",
+ "label_n_pairs": 15000,
+ "label_frac_label_matches_majority": 0.6772666666666667,
+ "label_mean_p_exact": 0.49967687298654406,
+ "label_mean_abs_len_diff": 33.50386666666667,
+ "label_frac_chosen_longer": 0.3380666666666667,
+ "displacement_mean_logp_delta_chosen": 2.504448413848877,
+ "displacement_frac_chosen_decreased": 0.140625,
+ "win_rate": 0.615,
+ "win_rate_ci": {
+  "mean": 0.615,
+  "lo": 0.56,
+  "hi": 0.6683333333333333,
+  "n": 300
+ },
+ "rstar_mean": 0.25462648272514343,
+ "rstar_gain_vs_ref": {
+  "mean": 0.2386749897020248,
+  "lo": 0.15809132019183986,
+  "hi": 0.3223854330309938,
+  "n": 300
+ },
+ "mean_length": {
+  "mean": 151.80666666666667,
+  "lo": 140.09991666666667,
+  "hi": 163.28666666666666,
+  "n": 300
+ },
+ "p90_length": 256.0,
+ "frac_truncated": 0.3833333333333333,
+ "ref_mean_length": 149.55,
+ "frac_identical_to_ref": 0.15666666666666668,
+ "kl_to_ref": {
+  "mean": 1.334580667813619,
+  "lo": 1.2077793492476145,
+  "hi": 1.4607307006518044,
+  "n": 300
+ },
+ "kl_samples_per_prompt": 4,
+ "rank_acc_majority": 0.5821596244131455,
+ "margin_iqr": 0.23754780273884535,
+ "margin_median": 0.037944603245705366,
+ "margin_mean": 0.045516653132455905,
+ "margin_abs_iqr": 0.18484120722860098,
+ "calibration_rho": 0.18796296296296297,
+ "calibration_rho_pooled": 0.5461350840973509,
+ "calibration_rho_partial_len": 0.34165921881663386,
+ "n_heldout_responses": 600,
+ "n_heldout_pairs": 852,
+ "coef_rstar": 0.08347201799604086,
+ "coef_len": 0.0014306182575079152,
+ "coef_f": 0.014461505723523154,
+ "implied_gamma": 0.03427779253104365,
+ "implied_tilt_f": 0.1732497436950557,
+ "margin_iqr_label": 0.2265249367337674,
+ "margin_sign_agreement_label": 0.53,
+ "n_eval_prompts": 300,
+ "decoding": {
+  "greedy": {
+   "max_new_tokens": 256,
+   "repetition_penalty": 1.0,
+   "no_repeat_ngram_size": 0,
+   "num_return_sequences": 1,
+   "do_sample": false,
+   "temperature": null,
+   "top_p": null,
+   "top_k": null
+  },
+  "kl": {
+   "max_new_tokens": 256,
+   "repetition_penalty": 1.0,
+   "no_repeat_ngram_size": 0,
+   "num_return_sequences": 4,
+   "do_sample": true,
+   "temperature": 1.0,
+   "top_p": 1.0,
+   "top_k": 0
+  }
+ },
+ "_meta": {
+  "experiment_id": "E_base_wellspecified",
+  "cell": {
+   "beta": 0.1,
+   "seed": 1
+  },
+  "config_hash": "92dc300b57de",
+  "git_commit": "31acbe3",
+  "started": "2026-12-03T23:36:46",
+  "hardware": "Tesla T4",
+  "expected": "win-rate vs reference CI above 0.5 (aim >= 0.60); paired r* gain CI above 0",
+  "run_dir": "/kaggle/working/results/E_base_wellspecified/beta0p1_seed1",
+  "factors": {
+   "gamma": 0.0,
+   "minority_mass": 0.0,
+   "K_annotators": 1,
+   "label_flip_eta": 0.0,
+   "bt_twin": false,
+   "reward_scale": 2.0,
+   "axis_weight": 1.0,
+   "algorithm": "dpo",
+   "auxdpo_variant": null,
+   "capacity": "full",
+   "beta": 0.1,
+   "seed": 1,
+   "learning_rate": 2e-05,
+   "epochs": 1,
+   "model": "Qwen/Qwen2.5-0.5B-Instruct",
+   "n_prompts": 5000
+  }
+ },
+ "_finished": "2026-12-04T02:12:27"
+}
