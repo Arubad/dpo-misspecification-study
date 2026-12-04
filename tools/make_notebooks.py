@@ -117,9 +117,9 @@ NOTEBOOKS = [
     ("07_E4_epsilon_sweep", "gpu", "E4: epsilon sweep (H2)",
      "Attach notebook 04's output (the cache and the shared baseline runs) and, from the second session on, this notebook's own earlier output. "
      "Minimum version: 6 label cells (m = 0.2, 0.5, BT twin of 0.5, 0.8, K = 3 at 0.5, m = 1) x 3 seeds = 18 runs; m = 0 is the shared baseline. "
-     "About 2.6 h per run, so one session trains at most 4 runs per T4 (8 in about 10.5 h, under the 12 h limit), seed by seed: "
-     "all cells at seed 0 first, then seed 1, then seed 2 (amendment 2026-12-04f). Re-run with the previous output attached until all 18 exist.",
-     [sweep2("configs/epsilon_sweep_0p5b.yaml", "--minimum --skip-existing --seed-major --max-runs 4"), RUN_TABLE], {}),
+     "About 2.6 h per run. One session trains at most 2 runs per T4 (4 runs in about 5.3 h), so a session killed by the quota or the 12 h cap loses at most about 5 GPU-hours. Seed by seed: "
+     "all cells at seed 0 first, then seed 1, then seed 2 (amendment 2026-12-04f). Re-run with the previous output attached until all 18 exist. (The first session, 2026-12-04, ran 4 per T4.)",
+     [sweep2("configs/epsilon_sweep_0p5b.yaml", "--minimum --skip-existing --seed-major --max-runs 2"), RUN_TABLE], {}),
     ("08_E5_auxdpo", "gpu", "E5: AuxDPO decomposition (H3)",
      "Attach notebook 04's output (it carries the cache and epsilon from 03 and the shared baseline runs).4 cells x 3 seeds: DPO and AuxDPO on the restricted policy, AuxDPO on the mixture and on the well-specified cell. The first AuxDPO run per seed and capacity computes the reference-gradient sketch (about half a training run); later cells reuse it. **Do not run before the owner decides on the H3 redesign (HANDOFF.md §8).**",
      [sweep2("configs/auxdpo_cells.yaml"), RUN_TABLE], {}),
