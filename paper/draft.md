@@ -233,10 +233,10 @@ Across the six cells registered in E4.10 (all but $m=1$), ε and the deficit are
 
 | loss | predicted relative difference | observed |
 |---|---|---|
-| logistic (DPO) | below 1e-5 (float32 noise) | **[RESULT: relative mixture-vs-twin gradient difference, logistic loss, baseline checkpoint, predicted < 1e-5]** |
-| exponential | $\chi\,\mathbb E[d^2]/6$ within 2×; 1e-4 to 4e-3 | **[RESULT: same, exponential loss, predicted 1e-4 to 4e-3]** |
-| savage / sigmoid | half the exponential's | **[RESULT: same, savage and sigmoid losses, predicted 0.5 × exponential]** |
-| measured inputs | — | **[RESULT: χ and E[d²], baseline checkpoint, predicted: cache-dependent (tabular χ = 0.092; expected one-epoch margins 0.1–0.5)]** |
+| logistic (DPO) | below 1e-5 (float32 noise) | 2.6e-9 ($m=0.5$), 2.2e-9 ($m=0.8$): holds |
+| exponential | $\chi\,\mathbb E[d^2]/6$ within 2×; 1e-4 to 4e-3 | 1.6e-3 / 1.0e-3: inside the registered range, but 5.0× / 5.5× the (A.1) value (3.3e-4 / 1.8e-4), so the heuristic's "within 2×" misses; its χ-scaling holds ($m=0.8$ : $m=0.5$ = 0.62 against 0.57) |
+| savage / sigmoid | half the exponential's | sigmoid 7.9e-4 / 4.9e-4, 0.48× the exponential in both cells: holds. Hinge 8.8e-6 / 5.5e-6 (0.17 % of margins exceed 1) |
+| measured inputs | — | χ = 0.035 ($m=0.5$), 0.020 ($m=0.8$); rms margin 0.24, $\mathbb E[d^2]=0.056$; 100 prompts, all 6 pairs, seed-0 baseline adapter |
 
 No trained exponential-loss cell is planned: its predicted mixture-minus-twin difference (≤ 0.5 points) is below the design's ±3-point resolution.
 
