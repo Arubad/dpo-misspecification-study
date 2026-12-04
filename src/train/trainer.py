@@ -82,6 +82,24 @@ def _lr_at(step: int, total: int, base: float, warmup: float, schedule: str) -> 
     return base * 0.5 * (1 + math.cos(math.pi * prog))
 
 
+def adam_snr2(opt, params) -> float:
+    """Aggregate bias-corrected m-hat^2 / v-hat over the LoRA parameters (theory.md T2.8: the update is linear in the
+    label target only when this is << 1, i.e. Adam's second moment is set by gradient noise, not by the mean)."""
+    num = den = 0.0
+    corr = None
+    for p in params:
+        st = opt.state.get(p, {})
+        if "exp_avg" not in st:
+            continue
+        if corr is None:
+            b1, b2 = opt.param_groups[0]["betas"]
+            t = float(st["step"])
+            corr = (1 - b2 ** t) / (1 - b1 ** t) ** 2
+        num += float((st["exp_avg"].float() ** 2).sum())
+        den += float(st["exp_avg_sq"].float().sum())
+    return float(num / den * corr) if den > 0 and corr is not None else float("nan")
+
+
 def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
     t = cfg["train"]
     seed = int(t["seed"])
@@ -158,12 +176,13 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
             if not g.get("fixed_lr"):
                 g["lr"] = lr
         scaler.unscale_(opt)
-        torch.nn.utils.clip_grad_norm_(lora_params, float(t.get("max_grad_norm", 1.0)))
+        gnorm = float(torch.nn.utils.clip_grad_norm_(lora_params, float(t.get("max_grad_norm", 1.0))))
         scaler.step(opt)
         scaler.update()
         opt.zero_grad(set_to_none=True)
         step += 1
-        rec = {"step": step, "lr": lr, "elapsed_s": time.time() - t0, "n_micro": len(window)}
+        rec = {"step": step, "lr": lr, "elapsed_s": time.time() - t0, "n_micro": len(window), "grad_norm_preclip": gnorm,
+               "adam_snr2": adam_snr2(opt, lora_params)}
         for k in window[0].keys():
             rec[k] = float(np.mean([w[k] for w in window]))
         if aux is not None:
