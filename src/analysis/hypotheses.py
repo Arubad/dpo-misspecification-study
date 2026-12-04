@@ -310,6 +310,21 @@ def severity_table(rows: List[Dict], eps_by_cell: Dict[str, float], beta: float 
         c["e4_11_baseline_subtracted_within_0p10"] = bool(abs(c["tilt_minus_baseline"] - c["pred_tilt_minus_baseline"]) <= 0.10) if ok else None
     out: Dict = {"baseline_rank_acc_majority": float(np.nanmean([r.get("rank_acc_majority", np.nan) for r in base])),
                  "baseline_implied_tilt_f": base_tilt, "baseline_borda_tilt": base_borda, "cells": cells}
+    # E4.12 (amendment 2026-12-04g, theory.md T2.7): measured tilt affine in the Borda tilt across label cells
+    kt = [k for k in cells if np.isfinite(cells[k]["implied_tilt_f"]) and np.isfinite(cells[k]["pred_tilt_minus_baseline"] + base_borda)]
+    if len(kt) >= 3:
+        tau = np.asarray([float(cells[k]["pred_tilt_range"][0]) for k in kt])
+        y = np.asarray([cells[k]["implied_tilt_f"] for k in kt])
+        A = np.c_[np.ones_like(tau), tau]
+        coef = np.linalg.lstsq(A, y, rcond=None)[0]
+        ss = float(((y - y.mean()) ** 2).sum())
+        r2 = 1 - float(((y - A @ coef) ** 2).sum()) / ss if ss > 0 else float("nan")
+        icpt, kappa = float(coef[0]), float(coef[1])
+        gap = abs(icpt - base_tilt)
+        verdict = ("falsified" if (np.isfinite(r2) and r2 < 0.6) or gap > 0.20 or kappa <= 0
+                   else "met" if r2 >= 0.8 and gap <= 0.10 else "partly met")
+        out["e4_12_affine_tilt"] = {"n_cells": len(kt), "cells": kt, "intercept": icpt, "slope_kappa": kappa, "r2": r2,
+                                    "intercept_minus_baseline_tilt": icpt - base_tilt, "verdict": verdict}
     ks = [k for k in cells if np.isfinite(cells[k]["win_rate_loss"].get("mean", np.nan))]
     if len(ks) >= 3:
         loss = [cells[k]["win_rate_loss"]["mean"] for k in ks]

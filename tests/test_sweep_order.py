@@ -76,3 +76,21 @@ def test_e4_11_registered_and_baseline_subtracted_tilt():
     assert c["e4_11_within_0p10"] is False  # 0.53 vs 0.409: outside the registered band
     assert abs(c["tilt_minus_baseline"] - (0.53 - 0.4 / 3)) < 1e-9
     assert c["e4_11_baseline_subtracted_within_0p10"] is True  # 0.397 vs 0.421
+
+
+def test_e4_12_affine_tilt_fit():
+    from src.analysis.hypotheses import label_cell_key, severity_table
+    from src.common.explog import run_factors
+
+    base_cfg = {"annotator": {"reward_scale": 2.0, "axis_weight": 1.0, "gamma": 0.0, "mixture": {"K": 1, "minority_mass": 0.0}, "label_flip_eta": 0.0},
+                "train": {"algorithm": "dpo", "beta": 0.1, "seed": 0}, "model": {"capacity": "full"}}
+    rows, geom = [], {label_cell_key({}): {"borda_tilt": -0.012}}
+    for s in range(3):
+        rows.append({"_meta": {"factors": run_factors(resolve(base_cfg, {"seed": s}))}, "win_rate": 0.6, "implied_tilt_f": 0.13})
+    for m, tau in ((0.2, 0.145), (0.5, 0.409), (0.8, 0.712), (1.0, 0.941)):
+        cell = {"minority_mass": m, "K": 2}
+        k = label_cell_key(run_factors(resolve(base_cfg, cell)))
+        geom[k] = {"borda_tilt": tau, "opt_tilt": tau, "pred_rgain_deficit_near_ref": 0.1}
+        rows.append({"_meta": {"factors": run_factors(resolve(base_cfg, dict(cell, seed=0)))}, "win_rate": 0.6, "implied_tilt_f": 0.13 + 1.2 * tau})
+    e = severity_table(rows, {}, geom_by_cell=geom)["e4_12_affine_tilt"]
+    assert e["n_cells"] == 4 and abs(e["slope_kappa"] - 1.2) < 1e-9 and abs(e["intercept"] - 0.13) < 1e-9 and e["verdict"] == "met"

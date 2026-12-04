@@ -699,6 +699,29 @@ Spearman(loss, predicted deficit) = 1.00 / 0.94 / 0.94; Spearman(loss, ε) = −
 
 Spearman(loss, deficit) = 0.93 / 0.96 / 0.93; Spearman(loss, ε) = −0.46 / −0.61 / −0.46. In size: within 13 % near the reference and within 30 % in every regime on the tilted cells (largest relative miss at m = 0.2, smallest loss; within 6 % at m = 0.8 and m = 1). The sampled-label MLP's tilts sit 0.01–0.04 above the Borda tilt (below it only at m = 1, where the optimum's tilt is 1 and the Borda tilt already is), inside E4.11's ±0.10 band in every cell.
 
+### T2.7 Projected Borda targets: why a sentiment-free baseline shows a tilt (added 2026-12-04 after the baseline runs, before any E4 run; amendment 2026-12-04g)
+
+**Observation.** The three baseline runs have labels without any sentiment (Borda tilt −0.012), yet implied_tilt_f = 0.04 / 0.17 / 0.19.
+
+**Model.** Suppose the trained policy's implicit reward on held-out responses is, up to a per-prompt constant, a fixed linear map Π of its label target. Π stands for what LoRA in one epoch can and does learn: it does not depend on the labels. Write the cell's Borda target as B = c_r(z_r + τ z_f) + (length and residual terms), with τ the Borda tilt (target-geometry table). Let (a_rr, a_rf) and (a_fr, a_ff) be the coefficients on (z_r, z_f) of the within-prompt regression of Π z_r and of Π z_f. By linearity of Π and of least squares,
+
+  implied tilt(τ) = (a_rf + τ a_ff) / (a_rr + τ a_fr),
+
+a Möbius function of the target tilt with three free parameters (a scale cancels). Consequences:
+- At τ = 0 (the baseline): tilt₀ = a_rf / a_rr. It is nonzero whenever learning the r\* direction also moves the f direction. That happens through the 0.11 within-prompt correlation, and through any proxy feature correlated with both (a "positive, helpful tone" feature is the obvious candidate).
+- When a_fr ≈ 0 (learning sentiment does not move the r\* coefficient), the map is affine: tilt ≈ tilt₀ + κτ, with κ = a_ff / a_rr the **relative learnability** of sentiment against r\*. κ = 1 means sentiment is learned as readily as r\*; κ > 1 means more readily.
+- E4.11 as registered (tilt = τ ± 0.10) is the special case tilt₀ = 0, κ = 1. The baseline already shows tilt₀ ≈ 0.13 ± noise, so E4.11 can fail without the theory failing; what Thm A predicts is that the *same* Π applies to every cell, since the cells differ only in their labels.
+- The ordering in E4.10 survives the projection. For κ > 0, cos(ΠB, z_r) still falls as τ grows, so the deficit ordering of cells with τ ≥ 0 is unchanged. Its size changes by a factor set by Π.
+
+**Testbed check** (sampled labels, MLP on (z r\*, z f, length), world matched to the full cache; `check_severity_tabular_full.txt`). Over the seven label cells, the affine fit of measured tilt on Borda tilt has intercept 0.041, slope 0.95, R² 0.998, largest residual 0.024. The Möbius form leaves at most 0.016. The intercept is the testbed's own sentiment-free tilt.
+
+**Prediction E4.12** (registered before any E4 run). Let the measured tilts be seed means of the six E4 cells plus the η control, regressed on notebook 03's Borda tilts.
+- (a) The affine fit has R² ≥ 0.8.
+- (b) Its intercept is within 0.10 of the baseline's mean tilt (0.13).
+- (c) The slope κ is reported as the relative learnability of sentiment against r\*. It is not predicted, but it must be positive.
+- *Falsified if:* R² < 0.6, or the intercept is more than 0.20 from the baseline's tilt, or κ ≤ 0.
+- If only seed 0 exists for some cells, the fit uses what exists and says so.
+
 ## Open points and things to verify before writing the paper
 
 1. Loss forms of SLiC-HF, the GPO family (Tang et al. 2402.05749), ROPO, SimPO and f-DPO are quoted from memory. Check each g(x) against the papers. The SimPO row in particular contradicts `literature_audit.md` C4.1.
