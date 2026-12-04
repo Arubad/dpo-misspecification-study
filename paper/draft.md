@@ -202,7 +202,7 @@ Across the six cells registered in E4.10 (all but $m=1$), ε and the deficit are
 | cell | ε (full cache) | implied tilt | relative r\*-loss | win-rate loss vs baseline |
 |---|---|---|---|---|
 | baseline | 0 (exact) | 0.13 (seeds 0.04 / 0.17 / 0.19; Borda tilt −0.01, none registered) | — | win-rate vs reference 0.605 (seeds 0.612 / 0.615 / 0.588, each CI above 0.5); r\* gain 0.238 |
-| η = 0.1 control | **[RESULT: ε, η control, predicted 5.0e-4 (notebook 03), at least ½ ε(m=0.5)]** | **[RESULT: implied_tilt_f, η control, predicted −0.01 ± 0.10 and equal to baseline within CI]** | **[RESULT: relative r\*-loss, η control, predicted ≈ 0.000 plus attenuation]** | **[RESULT: win-rate difference, η control vs baseline, predicted within paired 95% CI of 0]** |
+| η = 0.1 control | 5.0e-4 (notebook 03; ½ ε(m=0.5) = 2.9e-4, E0.5 holds) | 0.08 (seeds −0.01 / 0.14 / 0.10); minus baseline −0.06, CI [−0.13, +0.01], every seed lower | 0.24 (seeds 0.35 / 0.18 / 0.19; paired difference in r\* gain −0.056, CI [−0.106, −0.002]); direction law predicted 0.000, fixed-step law (T2.8, post hoc) 0.20 | −1.0 point, CI [−4.8, +3.2] (E0.2 holds); KL to reference 0.62× the baseline's (fixed-step law: 0.64) |
 | K = 3, $m=0.5$ | **[RESULT: ε, K=3 symmetric, predicted 1.1e-3, above m=0.5]** | **[RESULT: implied_tilt_f, K=3 symmetric, predicted −0.03 ± 0.10 (E4.11); registered E4.9 0 ± 0.03 borderline]** | **[RESULT: relative r\*-loss, K=3 symmetric, predicted ≈ 0.005, below m=0.5]** | **[RESULT: win-rate loss, K=3 symmetric, predicted < 0.25 × loss(m=0.5)]** |
 | $m=0.2$ | **[RESULT: ε, m=0.2, predicted 2.0e-4]** | **[RESULT: implied_tilt_f, m=0.2, predicted 0.145 ± 0.10]** | **[RESULT: relative r\*-loss, m=0.2, predicted ≈ 0.013]** | **[RESULT: win-rate loss, m=0.2, predicted 0.15–0.25 × loss(m=0.5)]** |
 | $m=0.5$ | **[RESULT: ε, m=0.5, predicted 5.7e-4]** | **[RESULT: implied_tilt_f, m=0.5, predicted 0.409 ± 0.10; E4.2 falsified outside 0.30–0.55]** | **[RESULT: relative r\*-loss, m=0.5, predicted ≈ 0.088; E4.4 falsified above 0.2]** | **[RESULT: win-rate loss, m=0.5, predicted 8–18% of baseline gain (1–2 points)]** |
@@ -220,8 +220,9 @@ Across the six cells registered in E4.10 (all but $m=1$), ε and the deficit are
 | $m=1$ vs $m=0.5$ | **[RESULT: relative r\*-loss difference m=1 − m=0.5, predicted > 0 (0.28 vs 0.085); resolved with probability 0.91 at per-cell SE 0.04]** |
 | E4.11, tilt bands | **[RESULT: E4.11, number of cells with implied tilt outside Borda tilt ± 0.10, predicted fewer than two in the same direction]** |
 | E4.12, projected Borda targets | **[RESULT: affine fit of seed-mean implied tilt on Borda tilt over 7 label cells: intercept, slope κ, R²; predicted R² ≥ 0.8, intercept within 0.10 of baseline tilt 0.13, κ > 0]** |
+| E4.13, fixed training budget (T2.8; registered after E0, before any E4 metric) | **[RESULT: mean absolute error of fixed-step vs direction-law deficit against measured relative r\*-loss, six E4 cells; Spearman(KL ratio, predicted KL ratio) ≥ 0.6; m=1 KL ratio > 1.2, K=3 < 1.0]** |
 | twin, rank accuracy | **[RESULT: rank_acc_majority difference, twin vs m=0.5, predicted |Δ| < 1 point]** |
-| η attenuation | **[RESULT: r\* coefficient ratio, η control, predicted 0.8–1.0 (full-cache Borda 0.80, optimum 0.61); falsified below 0.5]** |
+| η attenuation | r\* coefficient ratio 0.76 (seeds 0.71 / 0.82 / 0.75): inside the registered 0.52–1.0, below the "most likely" 0.8–1.0; linear response predicts 0.80 |
 | K = 3 attenuation | **[RESULT: r\* coefficient ratio, K=3 symmetric, predicted 0.83–0.91 (full-cache optimum / Borda)]** |
 | H2 ($m\le0.5$ only) | **[RESULT: H2 verdict, two-annotator mixtures m ≤ 0.5, predicted refutation clause triggers (loss at m=0.5 within CI of zero) unless baseline gain exceeds about 25 points]** |
 | margin compression | **[RESULT: r\*-oriented margin IQR shrink, m=0.5, predicted well under 30%]** |
