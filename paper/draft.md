@@ -38,7 +38,7 @@ Section 3 is population theory, Section 4 an exact tabular testbed, Section 5 th
 
 ## 2 Setup
 
-**Scores and labels.** Each prompt $x$ (weight $\rho(x)$) has responses $\{1,\dots,K\}$, $K=4$ in the LLM study. A policy defines scores $h_\theta(x,i)$ and margins $d_{ij}=h_i-h_j$; for DPO, $h_\theta(x,i)=\beta[\log\pi_\theta(i|x)-\log\pi_{\rm ref}(i|x)]$. Labels have $P_{ij}=P(i\succ j\,|\,x)=1-P_{ji}$. Pair weights $w_{ij}=w_{ji}\ge 0$ (how often a pair is trained on) do not depend on the label. The weighted Borda score is $b_i=\sum_j w_{ij}P_{ij}$; $W_i=\sum_j w_{ij}$.
+**Scores and labels.** Each prompt $x$ (weight $\mu(x)$) has responses $\{1,\dots,K\}$, $K=4$ in the LLM study. A policy defines scores $h_\theta(x,i)$ and margins $d_{ij}=h_i-h_j$; for DPO, $h_\theta(x,i)=\beta[\log\pi_\theta(i|x)-\log\pi_{\rm ref}(i|x)]$. Labels have $P_{ij}=P(i\succ j\,|\,x)=1-P_{ji}$. Pair weights $w_{ij}=w_{ji}\ge 0$ (how often a pair is trained on) do not depend on the label. The weighted Borda score is $b_i=\sum_j w_{ij}P_{ij}$; $W_i=\sum_j w_{ij}$.
 
 **Annotator model.** Let $a=z(r^*)$ be the z-scored true reward, $f$ a z-scored second axis (sentiment) and $L$ the token length. With reward scale $s$, length weight $\gamma$, minority mass $m$ and axis weight $\lambda$,
 
@@ -52,16 +52,16 @@ Flip noise maps $P$ to $\eta+(1-2\eta)P$. We use $s=2$, $\lambda=1$, $\beta=0.1$
 
 ### 3.1 Theorem A: which pairwise losses can see non-BT structure
 
-Consider $L_f(\theta;P)=\sum_x\rho(x)\sum_{i<j}w_{ij}\,[P_{ij}f(d_{ij})+P_{ji}f(-d_{ij})]$ with $f$ continuous, odd part $g(x)=f(x)-f(-x)$ and even part $\bar f(x)=[f(x)+f(-x)]/2$. Call $L_f$ *Borda-sufficient* on a class if $L_f(\theta;P)-L_f(\theta;P')$ is constant in θ whenever $P$ and $P'$ have equal weighted Borda vectors. Since $Pf(d)+(1-P)f(-d)=\bar f(d)+(P-\tfrac12)g(d)$, labels enter only through $\sum w_{ij}(P_{ij}-\tfrac12)\,g(d_{ij})$.
+Consider $L_f(\theta;P)=\sum_x\mu(x)\sum_{i<j}w_{ij}\,[P_{ij}f(d_{ij})+P_{ji}f(-d_{ij})]$ with $f$ continuous, odd part $g(x)=f(x)-f(-x)$ and even part $\bar f(x)=[f(x)+f(-x)]/2$. Call $L_f$ *Borda-sufficient* on a class if $L_f(\theta;P)-L_f(\theta;P')$ is constant in θ whenever $P$ and $P'$ have equal weighted Borda vectors. Since $Pf(d)+(1-P)f(-d)=\bar f(d)+(P-\tfrac12)g(d)$, labels enter only through $\sum w_{ij}(P_{ij}-\tfrac12)\,g(d_{ij})$.
 
 **Theorem A.** Let the weights be symmetric and label-independent.
 
-- **(A-universal)** $L_f$ is Borda-sufficient for every policy class, weighting and $P$ iff $g$ is linear. Then $L_f(\theta;P)=\Phi(\theta)-c\sum_x\rho\sum_i h_\theta(x,i)[b_i(x)-W_i(x)/2]$ with Φ label-free, for any parametrisation, including parameters shared across prompts.
+- **(A-universal)** $L_f$ is Borda-sufficient for every policy class, weighting and $P$ iff $g$ is linear. Then $L_f(\theta;P)=\Phi(\theta)-c\sum_x\mu\sum_i h_\theta(x,i)[b_i(x)-W_i(x)/2]$ with Φ label-free, for any parametrisation, including parameters shared across prompts.
 - **(A-class)** On a given class, with $P$ interior on the covered pairs, $L_f$ is Borda-sufficient iff for every covered cycle the oriented sum $\sum_k\pm g(d_k(\theta))$ is constant in θ. On a forest of covered pairs every loss is Borda-sufficient.
 - **(A-analytic)** If $f$ is real-analytic and the attained set of $(d_{12},d_{23})$ on one covered triangle contains an open set (e.g. the Jacobian of $\theta\mapsto(d_{12},d_{23})$ has rank 2 at one θ), Borda-sufficiency forces $g$ to be linear.
 - **(Hinge exception)** For the hinge $\max(0,\delta-x)$, $g(a)+g(b)-g(a+b)=-\delta$ when $a,b>\delta$: a constant. The hinge is blind while a triangle's margins are all below δ and again once they are all past δ with a fixed ordering of the three responses; it sees non-BT structure only through triangles that straddle ±δ or change ordering.
 
-*Proof idea* (Appendix A). Distributions with equal Borda vectors differ by cycle flows (Jiang et al., 2011 ‡); a flow $t$ round a triangle changes the loss by $\rho t[g(a)+g(b)-g(a+b)]$, $(a,b)=(d_{12},d_{23})$, which gives Cauchy's equation. ∎
+*Proof idea* (Appendix A). Distributions with equal Borda vectors differ by cycle flows (Jiang et al., 2011 ‡); a flow $t$ round a triangle changes the loss by $\mu t[g(a)+g(b)-g(a+b)]$, $(a,b)=(d_{12},d_{23})$, which gives Cauchy's equation. ∎
 
 **Cubic order.** $g$ is odd, so for smooth $f$, $g(x)=g'(0)x+g'''(0)x^3/6+O(x^5)$: every smooth loss is Borda-sufficient to second order. As a heuristic, not a bound, the relative gradient difference between two distributions with equal Borda vectors is of order
 
@@ -74,7 +74,7 @@ $$\Big|\frac{g'''(0)}{6g'(0)}\Big|\cdot \mathbb E[d^2]\cdot\chi,\qquad \chi=\fra
 | logistic $\mathrm{sp}(-x)$: DPO; R-DPO and AuxDPO (logistic in $h-\alpha\cdot\mathrm{len}$ and $h+\delta$ respectively) | $-x$ | exactly | 0 |
 | label smoothing / cDPO | $-(1-2e)x$ | exactly | 0 |
 | unbiased robust DPO (Chowdhury et al.) | $-x/(1-2e)$ | exactly | 0 |
-| squared $(x-c)^2$: IPO | $-4cx$ | exactly | 0 |
+| squared $(x-\kappa)^2$: IPO | $-4\kappa x$ | exactly | 0 |
 | hinge $\max(0,\delta-x)$: GPO's SLiC row | $-2x$ for $|x|\le\delta$, then $-(\delta+|x|)\,\mathrm{sign}\,x$ | except on triangles whose margins straddle ±δ | 0 (kink at δ) |
 | truncated quadratic $\max(0,1-x)^2$: GPO | $-4x$ for $|x|\le 1$ | while margins are below 1 | 0 (kink at 1) |
 | exponential $e^{-x}$: GPO | $-2\sinh x$ | no | 1/6 |
@@ -88,15 +88,15 @@ ROPO's sample filtering is a label-dependent weight, outside the class; SimPO's 
 
 ### 3.2 Corollary: ε is invisible to DPO
 
-**Corollary 1.** Let $Q$ be the BT projection of $P$ computed with the training weights. For any loss with linear $g$, $L(\theta;P)-L(\theta;Q)$ is constant in θ for every policy class. The residual ε, and the triangle-curl of Wills et al., change the loss by a constant and cannot change the trained policy in expectation. For nonlinear $g$ the difference is $\rho\sum w_{ij}(P_{ij}-Q_{ij})g(d_{ij})$: first order in the residual (order $\sqrt\varepsilon$), third order in the margins.
+**Corollary 1.** Let $Q$ be the BT projection of $P$ computed with the training weights. For any loss with linear $g$, $L(\theta;P)-L(\theta;Q)$ is constant in θ for every policy class. The residual ε, and the triangle-curl of Wills et al., change the loss by a constant and cannot change the trained policy in expectation. For nonlinear $g$ the difference is $\sum_x\mu\sum w_{ij}(P_{ij}-Q_{ij})g(d_{ij})$: first order in the residual (order $\sqrt\varepsilon$), third order in the margins.
 
 *Scope.* The identity needs fixed, label-independent weights; with twin weights $v$ and training weights $w$ it holds for all θ and every label distribution iff $w\propto v$ per prompt (for one fixed $P$, iff $w(P-Q)$ has zero divergence at every response, which $w\propto v$ guarantees). We project over all six pairs and train on a random three, so it holds in expectation over the subsample. Of the 20 three-pair subsets, 16 are spanning trees, on which any labels are BT-consistent, so only 20% of prompts carry non-BT evidence. Trained twin cells therefore test Theorem A only in expectation; the direct test is a full-batch gradient over all six pairs (Section 5).
 
 ### 3.3 Target shift, computed from labels alone
 
-Since ε is invisible, what a label cell asks the policy to learn is set by its Borda vector. With $F(r)_i=\sum_{j\ne i}\sigma(r_i-r_j)$, Borda matching gives $r_{\rm proj}=F^{-1}(\sum_k w_kF(r_k))$: the target is a Borda-map mean of the annotators' rewards. The *tilt* is the ratio of the coefficients on $f$ and $a$ in the within-prompt regression of the target on $(a,f)$, computed for the Borda vector (DPO's gradient direction at the reference) and for $r_{\rm proj}$ (the optimum).
+Since ε is invisible, what a label cell asks the policy to learn is set by its Borda vector. With $F(r)_i=\sum_{j\ne i}\sigma(r_i-r_j)$, Borda matching gives $r_{\rm proj}=F^{-1}(\sum_k m_kF(r_k))$: the target is a Borda-map mean of the annotators' rewards, $m_k$ their masses. The *tilt* is the ratio of the coefficients on $f$ and $a$ in the within-prompt regression of the target on $(a,f)$, computed for the Borda vector (DPO's gradient direction at the reference) and for $r_{\rm proj}$ (the optimum).
 
-**Predicted deficit.** Near the reference, at fixed KL, the $r^*$ gain along a target $t$ is proportional to the within-prompt cosine between $t$ and $z(r^*)$. The label-only predicted r\*-gain deficit of a cell is $1-\cos(b,r^*)/\cos(b_0,r^*)$, with $b$ its Borda vector and $b_0$ the baseline's. For $h\propto a+\tau f$ it is $\approx\tau^2(1-\rho^2)/2$, second order in the tilt. Flip noise scales the centred Borda vector by $1-2\eta$ without turning it, so its predicted deficit is zero.
+**Predicted deficit.** Near the reference, at fixed KL, the $r^*$ gain along a target $t$ is proportional to the within-prompt cosine between $t$ and $z(r^*)$. The label-only predicted r\*-gain deficit of a cell is $1-\cos(b,r^*)/\cos(b_0,r^*)$, with $b$ its Borda vector and $b_0$ the baseline's. For $h\propto a+\tau f$ it is $\approx\tau^2(1-\rho^2)/2$ with $\rho=\mathrm{corr}(a,f)$, second order in the tilt. Flip noise scales the centred Borda vector by $1-2\eta$ without turning it, so its predicted deficit is zero.
 
 **Proposition 2 (tilt in closed form).** For large $K$, Gaussian attributes with $\rho=\mathrm{corr}(a,f)$ and the probit approximation, let $v_1=1$, $v_2=1+2\lambda\rho+\lambda^2$, $D_k=\sqrt{1+(\pi/4)s^2v_k}$. Then
 
@@ -328,23 +328,23 @@ arXiv identifiers are as recorded in the literature audit. Entries marked (‡) 
 
 ## Appendix A. Proof of Theorem A
 
-**Setting.** $L_f(\theta;P)=\sum_x\rho(x)\sum_{i<j}w_{ij}[P_{ij}f(d_{ij})+P_{ji}f(-d_{ij})]$ with $f$ continuous, $w_{ij}=w_{ji}\ge0$ independent of the label, $d_{ij}=h_\theta(x,i)-h_\theta(x,j)$, $g(x)=f(x)-f(-x)$, $\bar f(x)=[f(x)+f(-x)]/2$, $b_i=\sum_jw_{ij}P_{ij}$, $W_i=\sum_jw_{ij}$. Let $\mathcal D$ be the set of margins attained over all θ, $x$ and pairs with $w_{ij}>0$.
+**Setting.** $L_f(\theta;P)=\sum_x\mu(x)\sum_{i<j}w_{ij}[P_{ij}f(d_{ij})+P_{ji}f(-d_{ij})]$ with $f$ continuous, $w_{ij}=w_{ji}\ge0$ independent of the label, $d_{ij}=h_\theta(x,i)-h_\theta(x,j)$, $g(x)=f(x)-f(-x)$, $\bar f(x)=[f(x)+f(-x)]/2$, $b_i=\sum_jw_{ij}P_{ij}$, $W_i=\sum_jw_{ij}$. Let $\mathcal D$ be the set of margins attained over all θ, $x$ and pairs with $w_{ij}>0$.
 
-**(i) Decomposition.** For any $P\in[0,1]$ and $d$, $Pf(d)+(1-P)f(-d)=\bar f(d)+(P-\tfrac12)\,g(d)$. Summing over pairs and prompts, labels enter only $\sum_x\rho\sum_{i<j}w_{ij}(P_{ij}-\tfrac12)g(d_{ij})$. ∎
+**(i) Decomposition.** For any $P\in[0,1]$ and $d$, $Pf(d)+(1-P)f(-d)=\bar f(d)+(P-\tfrac12)\,g(d)$. Summing over pairs and prompts, labels enter only $\sum_x\mu\sum_{i<j}w_{ij}(P_{ij}-\tfrac12)g(d_{ij})$. ∎
 
 **(ii) Sufficiency.** Suppose $g(x)=-cx$ on $\mathcal D$. Since $P_{ji}-\tfrac12=-(P_{ij}-\tfrac12)$ and $w$ is symmetric,
 $$\sum_{i<j}w_{ij}(P_{ij}-\tfrac12)(h_i-h_j)=\sum_ih_i\sum_{j\ne i}w_{ij}(P_{ij}-\tfrac12)=\sum_ih_i\,(b_i-W_i/2).$$
-Hence $L_f(\theta;P)=\Phi(\theta)-c\sum_x\rho(x)\sum_ih_\theta(x,i)[b_i(x)-W_i(x)/2]$ with $\Phi(\theta)=\sum_x\rho\sum_{i<j}w_{ij}\bar f(d_{ij})$. No property of $\theta\mapsto h_\theta$ was used. ∎
+Hence $L_f(\theta;P)=\Phi(\theta)-c\sum_x\mu(x)\sum_ih_\theta(x,i)[b_i(x)-W_i(x)/2]$ with $\Phi(\theta)=\sum_x\mu\sum_{i<j}w_{ij}\bar f(d_{ij})$. No property of $\theta\mapsto h_\theta$ was used. ∎
 
-**(iii) Triangle lemma.** Let $x_0$ have $\rho(x_0)>0$ and responses 1, 2, 3 with $w_{12},w_{23},w_{13}>0$. Take $P$ interior and $t$ small. Define $D$ on $x_0$ by $w_{12}D_{12}=t$, $w_{23}D_{23}=t$, $w_{13}D_{13}=-t$, with $D_{ji}=-D_{ij}$ and $D=0$ elsewhere, and set $P'=P-D$. This is a flow of size $t$ round $1\to2\to3\to1$ with zero divergence at each node, so $P$ and $P'$ have equal weighted Borda vectors. By (i),
-$$L_f(\theta;P)-L_f(\theta;P')=\rho(x_0)\,t\,[g(a)+g(b)-g(a+b)],\qquad (a,b)=(d_{12}(\theta),d_{23}(\theta)),$$
+**(iii) Triangle lemma.** Let $x_0$ have $\mu(x_0)>0$ and responses 1, 2, 3 with $w_{12},w_{23},w_{13}>0$. Take $P$ interior and $t$ small. Define $D$ on $x_0$ by $w_{12}D_{12}=t$, $w_{23}D_{23}=t$, $w_{13}D_{13}=-t$, with $D_{ji}=-D_{ij}$ and $D=0$ elsewhere, and set $P'=P-D$. This is a flow of size $t$ round $1\to2\to3\to1$ with zero divergence at each node, so $P$ and $P'$ have equal weighted Borda vectors. By (i),
+$$L_f(\theta;P)-L_f(\theta;P')=\mu(x_0)\,t\,[g(a)+g(b)-g(a+b)],\qquad (a,b)=(d_{12}(\theta),d_{23}(\theta)),$$
 since $d_{13}=d_{12}+d_{23}$. So Borda-sufficiency implies that $g(a)+g(b)-g(a+b)$ is constant on the attained set $\mathcal A$ of $(a,b)$. If $(0,0)\in\mathcal A$ the constant is $g(0)=0$. ∎
 
 **(iv) Forests.** If $P,P'$ have equal weighted Borda vectors, $u_{ij}=w_{ij}(P_{ij}-P'_{ij})$ is an antisymmetric flow with zero divergence at every node. On a forest, a leaf $i$ with single neighbour $j$ forces $u_{ij}=0$; remove the edge and repeat. So $P=P'$ on every covered pair and every loss is Borda-sufficient. ∎
 
 **A-universal.** *If*: (ii). *Only if*: the free-logit class on one covered triangle attains every $(a,b)\in\mathbb R^2$ and $(0,0)$, so by (iii) $g(a+b)=g(a)+g(b)$ on $\mathbb R^2$. For fixed $x$, induction gives $g(kx)=kg(x)$ for integers $k$, hence $g(qx)=qg(x)$ for rationals $q$, and continuity gives $g(x)=x\,g(1)$. ∎
 
-**A-class.** *Only if*: (iii) on triangles; the same construction with a flow of size $t$ round any covered cycle $C$ gives $\rho t\sum_{e\in C}\pm g(d_e)$, which must be constant in θ (interior $P$ makes $P'$ valid for small $t$). *If*: for equal Borda vectors, $u=w(P-P')$ is divergence-free on the covered graph, hence a combination $\sum_C t_C\,\mathbf 1_C$ of cycle flows from a cycle basis, with coefficients that depend on $P,P'$ but not on θ. Then $L_f(\theta;P)-L_f(\theta;P')=\sum_x\rho\sum_C t_C\sum_{e\in C}\pm g(d_e(\theta))$, a sum of θ-constant terms. ∎
+**A-class.** *Only if*: (iii) on triangles; the same construction with a flow of size $t$ round any covered cycle $C$ gives $\mu t\sum_{e\in C}\pm g(d_e)$, which must be constant in θ (interior $P$ makes $P'$ valid for small $t$). *If*: for equal Borda vectors, $u=w(P-P')$ is divergence-free on the covered graph, hence a combination $\sum_C t_C\,\mathbf 1_C$ of cycle flows from a cycle basis, with coefficients that depend on $P,P'$ but not on θ. Then $L_f(\theta;P)-L_f(\theta;P')=\sum_x\mu\sum_C t_C\sum_{e\in C}\pm g(d_e(\theta))$, a sum of θ-constant terms. ∎
 
 **A-analytic.** Let $g$ be $C^1$ and let $\mathcal A$ contain an open box $U=A\times B$ on one covered triangle. By (iii), $\phi(a,b)=g(a)+g(b)-g(a+b)$ is constant on $U$. Differentiating, $g'(a)=g'(a+b)$ and $g'(b)=g'(a+b)$ on $U$, so $g'(a)=g'(b)$ for all $a\in A$, $b\in B$, and $g'$ is constant on $A$. If $f$ is real-analytic, so are $g$ and $g'$; a real-analytic function constant on an interval is constant on ℝ, so $g$ is affine and, being odd, linear. If $\theta\mapsto h_\theta$ is $C^1$, a rank-2 Jacobian of $\theta\mapsto(d_{12},d_{23})$ at one θ gives such a box by the open mapping property of submersions. ∎
 
@@ -353,7 +353,7 @@ since $d_{13}=d_{12}+d_{23}$. So Borda-sufficiency implies that $g(a)+g(b)-g(a+b
 **Remarks.**
 
 1. *Mixture versus twin with mismatched weights.* Let $Q$ be the projection of $P$ with weights $v$. For training weights $w$ and the logistic loss,
-$$L(\theta;P)-L(\theta;Q)=\text{const}-\sum_x\rho\sum_{i<j}(w_{ij}-c_xv_{ij})(P_{ij}-Q_{ij})\,d_{ij}(\theta)$$
+$$L(\theta;P)-L(\theta;Q)=\text{const}-\sum_x\mu\sum_{i<j}(w_{ij}-c_xv_{ij})(P_{ij}-Q_{ij})\,d_{ij}(\theta)$$
 for any constants $c_x$, because $\sum_{i<j}v_{ij}(P_{ij}-Q_{ij})d_{ij}=0$. For a fixed $P$ this vanishes for all θ and all classes iff $\sum_j w_{ij}(P_{ij}-Q_{ij})=0$ at every response $i$ (by the free-logit class), which $w\propto v$ guarantees. It vanishes for every $P$ iff $w\propto v$ per prompt: for interior $P=\sigma(r_i-r_j)+e$ with $e$ a small $v$-weighted cycle flow, $Q=\sigma(r_i-r_j)$, so $P-Q=e$ ranges over a neighbourhood in the $v$-cycle space, and an edge-wise rescaling $w/v$ maps every triangle cycle to a cycle only if it is constant on the triangle; on the complete graph the triangles share edges, so $w/v$ is constant.
 2. *ε as an entropy gap.* $\mathrm{KL}(P\|Q)-[H(Q)-H(P)]=-(P-Q)(r_i-r_j)$. Summing with weights $v$ gives $-\sum_ir_i\sum_jv_{ij}(P_{ij}-Q_{ij})=0$, so $\sum v_{ij}\mathrm{KL}(P_{ij}\|Q_{ij})=\sum v_{ij}[H(Q_{ij})-H(P_{ij})]$.
 3. *Subsampling.* Drawing $n$ of $M$ pairs uniformly, with common random numbers for the two arms, the label-dependent score difference $G(P)-G(Q)$ has mean $(n/M)\sum_cD_cg_c=0$ and covariance $(n/M)\sum_c|D_c|(1-|D_c|)g_cg_c^\top+\frac{n(M-n)}{M(M-1)}\sum_cD_c^2g_cg_c^\top$, where $g_c=\nabla_\theta d_c$ and $D_c=P_c-Q_c$. For $n=3$, $M=6$ the factors are 1/2 and 0.3. By Pinsker the trace of the second term is at most $0.9\,\varepsilon\max_c\|g_c\|^2$.
