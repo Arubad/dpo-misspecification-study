@@ -1,0 +1,35 @@
+{
+  "n_prompts": 100,
+  "rms_margin": 0.23753068805405905,
+  "frac_abs_margin_gt_1": 0.0016666666666666668,
+  "chi_mean": 0.03467264033730701,
+  "losses": {
+    "logistic": {
+      "grad_diff_norm": 1.1764868571833017e-06,
+      "grad_label_norm": 446.4222907362771,
+      "ratio": 2.635367636420979e-09,
+      "predicted_ratio_A1": 0.0
+    },
+    "exp": {
+      "grad_diff_norm": 1.547592685883007,
+      "grad_label_norm": 949.8533701807802,
+      "ratio": 0.0016292964098116138,
+      "predicted_ratio_A1": 0.00032604317811890134
+    },
+    "sigmoid": {
+      "grad_diff_norm": 0.17155111910087006,
+      "grad_label_norm": 217.30837531740926,
+      "ratio": 0.0007894362969227287,
+      "predicted_ratio_A1": 0.00016302158905945067
+    },
+    "hinge": {
+      "grad_diff_norm": 0.007882475115805187,
+      "grad_label_norm": 891.1041269226386,
+      "ratio": 8.845739658985449e-06,
+      "predicted_ratio_A1": 0.0
+    }
+  },
+  "adapter": "/kaggle/working/results/E_base_wellspecified/beta0p1_seed0/adapter",
+  "minority_mass": 0.5,
+  "perturb": 0.0
+}
