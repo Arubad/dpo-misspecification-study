@@ -72,4 +72,16 @@ def target_geometry_for_cell(responses: pd.DataFrame, annot: Dict, max_prompts: 
             "borda_tilt": float(cb[1] / cb[0]), "opt_tilt": float(co[1] / co[0]),
             "borda_coef_rstar_rel": float(cb[0] / cbb[0]), "opt_coef_rstar_rel": float(co[0] / cob[0]),
             "borda_cos_rel": cos_b / cos_bb, "opt_cos_rel": cos_o / cos_ob,
-            "pred_rgain_deficit_near_ref": 1.0 - cos_b / cos_bb, "pred_rgain_deficit_opt": 1.0 - cos_o / cos_ob}
+            "pred_rgain_deficit_near_ref": 1.0 - cos_b / cos_bb, "pred_rgain_deficit_opt": 1.0 - cos_o / cos_ob,
+            # fixed training budget (theory.md T2.8, amendment 2026-12-04h): after one epoch the policy has moved by a
+            # displacement linear in the Borda target, so the r* gain scales with the raw projection <b, r*> (direction
+            # *and* norm) and the KL with the squared norm (exact for the eta control; isotropic-kernel approximation otherwise)
+            **_fixed_step(B, Bb, RZ)}
+
+
+def _fixed_step(B: np.ndarray, Bb: np.ndarray, RZ: np.ndarray) -> Dict[str, float]:
+    c = lambda a: a - a.mean(1, keepdims=True)
+    proj = float((c(B) * c(RZ)).sum() / (c(Bb) * c(RZ)).sum())
+    norm = float(np.sqrt((c(B) ** 2).sum() / (c(Bb) ** 2).sum()))
+    return {"borda_proj_rstar_rel": proj, "borda_norm_rel": norm,
+            "pred_rgain_deficit_fixed_step": 1.0 - proj, "pred_kl_rel_fixed_step": norm ** 2}

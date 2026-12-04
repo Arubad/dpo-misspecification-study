@@ -146,3 +146,8 @@ def test_target_geometry_twin_equals_mixture_and_noise_keeps_direction():
         assert abs(mix[k] - twin[k]) < 1e-6, k
     assert mix["borda_tilt"] > 0.2 and mix["pred_rgain_deficit_near_ref"] > 0.01
     assert abs(eta["pred_rgain_deficit_near_ref"]) < 1e-9 and abs(eta["borda_coef_rstar_rel"] - 0.8) < 1e-9
+    # fixed-step (linear displacement) reading: flip noise scales the r* gain by 1 - 2 eta and the KL by its square
+    assert abs(eta["pred_rgain_deficit_fixed_step"] - 0.2) < 1e-9 and abs(eta["pred_kl_rel_fixed_step"] - 0.64) < 1e-9
+    for k in ("borda_proj_rstar_rel", "borda_norm_rel", "pred_rgain_deficit_fixed_step"):
+        assert abs(mix[k] - twin[k]) < 1e-6, k
+    assert abs(mix["borda_proj_rstar_rel"] - mix["borda_cos_rel"] * mix["borda_norm_rel"]) < 1e-9

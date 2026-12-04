@@ -149,3 +149,14 @@ Mean length 151 against the reference's 150; 37 % of generations truncated; rank
 **13:15: GPU quota nearly spent; first E4 session to be stopped (owner agreed).** The owner reports 3 h 30 min of weekly GPU quota left. Two GPU sessions draw on it at once, so it would run out around 15:00, before notebook 05 (η control, needs until about 15:40) or notebook 07 (E4 session 1, needs until about 21:00) finishes. A session cut off by quota may save nothing. Decision: stop notebook 07 on the website (no CLI cancel exists) and let 05 finish on its own (about 2.4 GPU-h). Expected loss: the E4 runs 07 has finished by now (probably seed 0 of m = 0.2 and m = 0.5, about 2 × 2.6 h of GPU) plus the run in progress. E4 restarts after the weekly quota resets, in ~5 h sessions (2 runs per T4). Lesson (now in the `kaggle-compute` skill): ask for the remaining quota before launching, and don't run two GPU sessions when the quota cannot cover both.
 
 **14:04: notebook 07 stopped** (after about 3 h 50 min). The owner agreed to stopping it but could not be reached before the quota deadline, so it was stopped from the Kaggle website (Active Events → Stop Session); status is `CANCEL_REQUESTED`. Notebooks 05 (η control) and 12 (gradient diagnostic, CPU) keep running; 05 alone should finish around 15:40 within the remaining quota. Whether 07 saved any output will be checked once it has stopped; assume its finished E4 runs are lost.
+
+**15:16: notebook 05 (η control) complete; 07's cancelled output was kept.**
+- 05 finished at 15:16 with all three runs, inside the remaining quota (about 0.6 h left by the user's 13:13 figure).
+- 07 (stopped at 14:04) ended `CANCEL_ACKNOWLEDGED`, and its output *was* saved: two finished E4 runs (m = 0.2 and m = 0.5, seed 0). One observation of a stopped session keeping `/kaggle/working`; not assumed in general.
+- **E0 scored** (`paper/notes/theory_checks/score_e0.py`, output in `theory_checks/outputs/score_e0.txt`; run files archived in `paper/notes/data/runs/`):
+  - E0.2 holds: win-rate −1.0 point, CI [−4.8, +3.2]; length −0.9 %.
+  - E0.3 holds (r\* coefficient ratio 0.76, inside 0.52–1.0), below its "most likely 0.8–1.0".
+  - E0.4 holds within CIs: implied γ +0.003, CI [−0.008, +0.013]; tilt −0.06, CI [−0.13, +0.01], every seed lower.
+  - E0.5 held on the cache earlier. E0.1 (gradient check) is not run.
+  - Label sanity: fraction of labels agreeing with the majority 0.645 vs 0.648 expected.
+- **New: the η control moves the policy less.** r\* gain 0.76× and KL 0.62× the baseline's, against 0.80 and 0.64 for a linear response in the target. The registered direction law predicts no loss for this cell. Written up as theory.md T2.8 and registered forward as E4.13 (amendment 2026-12-04h) before any E4 metric was opened.

@@ -1,0 +1,28 @@
+baseline seeds [0, 1, 2], eta seeds [0, 1, 2]
+
+E0.2 win-rate and length
+win_rate                     eta [0.5967 0.5917 0.5967] mean 0.5950 | base [0.6117 0.615  0.5883] mean 0.6050 | ratio 0.983
+  eta - base per_prompt_win           -0.0100  95% CI [-0.0483, +0.0317]
+  eta - base per_prompt_rstar_delta   -0.0562  95% CI [-0.1063, -0.0020]
+  eta - base per_prompt_length        -1.4178  95% CI [-4.8324, +1.9489]
+  eta - base per_prompt_kl            -0.5068  95% CI [-0.8139, -0.2015]
+  mean length eta 149.5 base 150.9  ratio 0.991 (registered: within 5%)
+
+E0.3 r* scale of the implicit reward (registered 0.52-1.0, most likely 0.8-1.0)
+coef_rstar                   eta [0.0602 0.0686 0.0579] mean 0.0622 | base [0.0844 0.0835 0.0777] mean 0.0819 | ratio 0.760
+  per-seed ratio [0.713 0.822 0.745]
+margin_iqr                   eta [0.1817 0.199  0.2175] mean 0.1994 | base [0.2261 0.2375 0.2547] mean 0.2395 | ratio 0.833
+  per-seed ratio [0.804 0.838 0.854]
+
+E0.4 symmetry: tilt and implied gamma equal to the baseline's
+implied_tilt_f               eta [-0.0057  0.1359  0.0959] mean 0.0754 | base [0.0422 0.1732 0.1861] mean 0.1339 | ratio 0.563
+  paired per-seed diff [-0.0479 -0.0373 -0.0903] mean -0.0585, t(2) 95% CI [-0.1281, +0.0112]
+implied_gamma                eta [0.0381 0.0318 0.0485] mean 0.0395 | base [0.0334 0.0343 0.0432] mean 0.0370 | ratio 1.068
+  paired per-seed diff [ 0.0046 -0.0024  0.0053] mean +0.0025, t(2) 95% CI [-0.0082, +0.0132]
+coef_f                       eta [-0.0003  0.0093  0.0056] mean 0.0048 | base [0.0036 0.0145 0.0145] mean 0.0108 | ratio 0.448
+  paired per-seed diff [-0.0039 -0.0051 -0.0089] mean -0.0060, t(2) 95% CI [-0.0125, +0.0005]
+
+Label sanity: frac labels matching majority, expected 0.9*base + 0.1*(1-base)
+  seed 0: eta 0.6453  expected 0.6475
+  seed 1: eta 0.6392  expected 0.6418
+  seed 2: eta 0.6423  expected 0.6482

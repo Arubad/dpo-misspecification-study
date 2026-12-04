@@ -722,6 +722,44 @@ a Möbius function of the target tilt with three free parameters (a scale cancel
 - *Falsified if:* R² < 0.6, or the intercept is more than 0.20 from the baseline's tilt, or κ ≤ 0.
 - If only seed 0 exists for some cells, the fit uses what exists and says so.
 
+### T2.8 Fixed training budget: the target's size matters, not only its direction (added 2026-12-04 after the η-control runs, before any E4 result was looked at; amendment 2026-12-04h)
+
+**Observation (E0, post hoc).** The η = 0.1 control has the baseline's Borda target times 1 − 2η = 0.8, so its direction is unchanged and the near-reference "direction law" (T2.5(a): r\*-gain deficit = 1 − cos ratio) predicts no loss. Measured against the baseline, seed-matched (`theory_checks/outputs/score_e0.txt`):
+
+| Quantity, η control / baseline | Measured (per seed) | Linear-response prediction |
+|---|---|---|
+| r\* gain of generations over the reference | 0.763 (0.66 / 0.82 / 0.81); paired difference −0.056, 95 % CI [−0.106, −0.002] | 1 − 2η = 0.80 |
+| KL to the reference | 0.622 (0.54 / 0.64 / 0.66); paired difference −0.51, CI [−0.81, −0.20] | (1 − 2η)² = 0.64 |
+| r\* coefficient of the implicit reward | 0.760 (0.71 / 0.82 / 0.75) | 0.80 |
+| Win-rate against the reference | −1.0 point, CI [−4.8, +3.2] | (not resolvable) |
+
+The direction law is falsified for this cell. A linear response in the target fits all three numbers.
+
+**Model.** In these runs margins stay small (mean implicit-reward margin 0.03–0.05 on held-out pairs), so σ′ of the DPO loss is almost constant over training and the expected gradient at every step is, to first order, −β Jᵀb, with b the Borda target (Thm A) and J the Jacobian of the implicit rewards. Adam with batch 32 on one-epoch, label-noisy preference data is in the noise-dominated regime: the second-moment estimate is set by per-example gradient variance, which does not depend on the labels' bias. So the preconditioner is label-independent and the update is linear in b. After a fixed number of steps the implicit reward has moved by Δh ≈ c·K b, where K = J P Jᵀ is a label-independent kernel (P the preconditioner) and c is a constant shared by all cells. This is T2.7's Π with Π = cK. Then, to first order in Δh:
+- r\* gain ≈ Cov_ref(r\*, Δh/β) ∝ ⟨r\*, K b⟩;
+- KL(π‖π_ref) ≈ ½ Var_ref(Δh/β) ∝ ‖K b‖² (in the reference's sampling metric).
+
+For the η control, b ↦ (1 − 2η) b exactly, so both ratios are exact for any K: 0.8 and 0.64. For the other cells K matters. With an isotropic K (the only label-free choice without fitting), the r\*-gain ratio is the raw projection ratio ⟨b, z_r⟩/⟨b₀, z_r⟩ = cos ratio × norm ratio, and the KL ratio is the squared norm ratio. These are computed from labels alone (`target_geometry.py`: `borda_proj_rstar_rel`, `borda_norm_rel`, `pred_rgain_deficit_fixed_step`, `pred_kl_rel_fixed_step`; full cache, notebook 03's 2,000 prompts, existing fields reproduced to 5e-10; `paper/notes/data/target_geometry_fixed_step.json`).
+
+| Cell | ε | Direction-law deficit (E4.10) | Fixed-step deficit | Norm ratio | Fixed-step KL ratio |
+|---|---|---|---|---|---|
+| m = 0.2 | 2.0e-4 | 0.013 | 0.023 | 0.990 | 0.98 |
+| m = 0.5 | 5.7e-4 | 0.088 | 0.059 | 1.032 | 1.07 |
+| twin m = 0.5 | 0 | 0.088 | 0.059 | 1.032 | 1.07 |
+| m = 0.8 | 4.9e-4 | 0.202 | 0.094 | 1.136 | 1.29 |
+| K = 3, m = 0.5 | 1.1e-3 | 0.005 | 0.087 | 0.917 | 0.84 |
+| m = 1 | 0 | 0.283 | 0.117 | 1.232 | 1.52 |
+| η = 0.1 | 5.0e-4 | 0.000 | 0.200 | 0.800 | 0.64 |
+
+Why the laws differ. Adding a minority with a tilted reward *lengthens* the Borda vector (the f component adds to a fixed r\* component) and turns it. At a fixed KL the turn is all that matters (direction law); at a fixed step count the policy goes further along the longer target, which partly pays back the turn, so the fixed-step deficit is smaller at large m. Symmetric disagreement (K = 3) and flip noise *shorten* the target without turning it, which costs r\* gain at a fixed step count and nothing at a fixed KL.
+
+**What survives.** The paper's contrast (ε does not order the loss; the label target does) holds under both laws: Spearman over the six E4 cells of ε with the direction-law deficit is −0.57, and with the fixed-step deficit −0.07. Both laws are functions of the Borda target alone, as Thm A requires; they are its direction and its projection.
+
+**Prediction E4.13** (registered before any E4 result was looked at; secondary; H2, E4.10–E4.12 unchanged). Let "measured r\*-gain deficit" be 1 − (cell's seed-mean r\* gain)/(baseline's), and "KL ratio" the cell's seed-mean KL to the reference over the baseline's.
+- (a) **Model comparison on the six E4 cells (η excluded, because it motivated the law).** The fixed-step deficit has a smaller mean absolute error against the measured deficit than the direction-law deficit. *Falsified if* the direction law's error is smaller.
+- (b) **KL.** Over the six E4 cells, Spearman(KL ratio, fixed-step KL ratio) ≥ 0.6, the m = 1 KL ratio is above 1.2 and the K = 3 ratio below 1.0. *Falsified if* the Spearman is ≤ 0, or m = 1's KL ratio is below 1.
+- (c) If only seed 0 exists for some cells, the comparison uses what exists, paired by seed with the baseline, and says so.
+
 ## Open points and things to verify before writing the paper
 
 1. Loss forms of SLiC-HF, the GPO family (Tang et al. 2402.05749), ROPO, SimPO and f-DPO are quoted from memory. Check each g(x) against the papers. The SimPO row in particular contradicts `literature_audit.md` C4.1.
