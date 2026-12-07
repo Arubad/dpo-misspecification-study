@@ -115,7 +115,7 @@ NOTEBOOKS = [
      "Attach notebook 04's output (it carries the cache and epsilon from 03 and the shared baseline runs).Minimum version (amendment 2026-12-04b): gamma 0.02 / 0.1 / 0.3 x 3 seeds + one determinism re-run of the baseline (10 runs). The grid was set from the pilot cache report: P(label = longer) 0.61 / 0.74 / 0.79, ceiling 0.85 because 29 % of pairs tie at the 256-token cap.",
      [sweep2("configs/gamma_sweep_0p5b.yaml", "--minimum --skip-existing --seed-major --max-runs 2 --defer \"gamma=0.02,seed=1;gamma=0.02,seed=2\""), RUN_TABLE], {}),
     ("07_E4_epsilon_sweep", "gpu", "E4: epsilon sweep (H2)",
-     "Attach notebook 04's output (the cache and the shared baseline runs) and, from the second session on, this notebook's own earlier output. "
+     "Attach notebook 04's output (the cache and the shared baseline runs) and, from the second session on, the private dataset `dpo-misspec-results-e4` holding every finished E4 run (Kaggle will not attach a notebook's own output; refresh the dataset after each session). "
      "Minimum version: 6 label cells (m = 0.2, 0.5, BT twin of 0.5, 0.8, K = 3 at 0.5, m = 1) x 3 seeds = 18 runs; m = 0 is the shared baseline. "
      "About 2.6 h per run. One session trains at most 2 runs per T4 (4 runs in about 5.3 h), so a session killed by the quota or the 12 h cap loses at most about 5 GPU-hours. Seed by seed: "
      "all cells at seed 0 first, then seed 1, then seed 2 (amendment 2026-12-04f). Re-run with the previous output attached until all 18 exist. (The first session, 2026-12-04, ran 4 per T4.)",
