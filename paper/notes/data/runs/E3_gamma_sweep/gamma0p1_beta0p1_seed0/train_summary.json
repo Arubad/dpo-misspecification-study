@@ -1,0 +1,17 @@
+{
+  "n_pairs": 15000,
+  "steps": 469,
+  "final_loss": 0.6301061635216078,
+  "final_reward_acc": 0.5416666666666666,
+  "last10_reward_acc": 0.6729166666666667,
+  "train_gpu_hours": 2.094670085840755,
+  "device": "cuda",
+  "adapter": "/kaggle/working/results/E3_gamma_sweep/gamma0p1_beta0p1_seed0/adapter",
+  "label_n_pairs": 15000,
+  "label_frac_label_matches_majority": 0.6148,
+  "label_mean_p_exact": 0.5011667750799966,
+  "label_mean_abs_len_diff": 33.513933333333334,
+  "label_frac_chosen_longer": 0.5313333333333333,
+  "displacement_mean_logp_delta_chosen": -2.044222116470337,
+  "displacement_frac_chosen_decreased": 0.5234375
+}

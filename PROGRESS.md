@@ -186,3 +186,22 @@ Mean length 151 against the reference's 150; 37 % of generations truncated; rank
 - 15:07 Owner stopped 07 v2 (about 28 GPU-min spent). Pushed v3 with the dataset attached, but its log showed only 04 imported. Kaggle had unpacked `results.zip` into the dataset root, dropping the `results/` level that `find_input_results` looks for. The owner was asked to stop v3. Fixes: (1) the dataset was re-versioned with the files under `results/` (verified with `kaggle datasets files`); (2) `kaggle_push.py --expect-done E4_epsilon_sweep=N` inserts a cell right after setup that **fails the notebook within minutes** unless N finished runs are among the inputs, so a missing input can no longer silently re-train finished runs; (3) the push tool now raises if Kaggle rejected a source. The live log of a running kernel and the quota used are now readable through the API (scripts in the kaggle-compute skill).
 - 15:27 Stopped 07 v3 myself (browser: View Active Events → … → Stop Session). Pushed v4 (dataset fixed, guard set to E4 = 2), but it and 06 v1 then sat QUEUED, apparently waiting for T4×2 capacity; queued time costs no quota. The owner stopped both at 15:41.
 - 15:42 Relaunched the plan: **07 v5** (E4 session 2, sources 04 + dataset, guard E4 ≥ 2) and **06 v2** (E3 session 1, source 04, guard baseline ≥ 3). GPU used before launch: 0.76 h of 30.
+
+## 2026-12-08
+- Overnight: **06 v2 (E3 seed 0) and 07 v5 (E4 session 2) both COMPLETE**, one after the other (the account allows one GPU session at a time). 07's guard found the 2 attached runs, as it should. GPU used: 11.58 h of 30. Per-run wall time was 2.39–2.84 h; m = 0.8 and m = 1 are the slowest.
+- 14:20 Dataset `dpo-misspec-results-e4` versioned with all 6 seed-0 E4 runs (6 metrics files verified). **07 v6 = E4 session 3** pushed (seed 1 of m = 0.2, twin, 0.5, 0.8; guard E4 ≥ 6). Budget: the three remaining E4 sessions take about 16.4 h, so the week ends at about 28.0 of 30 h.
+- Archived the 10 new runs to `paper/notes/data/runs/` (E3 ×4, E4 ×4 new).
+- **Determinism (S9) passes exactly**: the E3 γ = 0 seed-0 re-run reproduces baseline seed 0 bit for bit (win 0.612, length 151.900, KL 1.116).
+- **E3 seed 0 (interim, 1 seed)**: mean length 152 → 183 → 214 → 216 at γ = 0 / 0.02 / 0.1 / 0.3 (it saturates, as the tie-aware label law with its 0.85 ceiling predicts); KL 1.1 → 4.7 → 10.9 → 11.9. H1's mechanical verdict is "confirmed" (length ratio 1.42 > 1.25, KL ratio 8.9). Caveat: win-rate against r* *rises* (0.612 → 0.637 → 0.683 → 0.640), so the r* reward model itself favours length. This was not predicted, and it needs a length-controlled reading before the paper says anything about "harm".
+- **E4 seed 0, E4.13 (interim, 1 seed per cell, seed-paired with the baseline)**: the KL ratio predicted from labels alone (‖Kb‖² with isotropic K) against the observed ratio:
+
+  | cell | KL obs | KL pred |
+  |---|---|---|
+  | m0.2 | 0.993 | 0.980 |
+  | m0.5 | 1.126 | 1.066 |
+  | twin | 1.111 | 1.066 |
+  | K3 | 0.732 | 0.841 |
+  | m0.8 | 1.274 | 1.290 |
+  | m1 | 1.427 | 1.517 |
+
+  Spearman = 1.0 over 6 cells, MAE ≈ 0.05. The mixture and its BT twin match (1.126 vs 1.111), as Theorem A says, and the symmetric K = 3 mixture *shortens* the target, as T2.8 predicted. E4.13(b) reads "met" (interim). E4.13(a) on r*-loss is uninformative at one seed: the zero null (MAE 0.13) beats both laws (fixed step 0.17, direction 0.24), as the power caveat expected.
