@@ -205,3 +205,26 @@ Mean length 151 against the reference's 150; 37 % of generations truncated; rank
   | m1 | 1.427 | 1.517 |
 
   Spearman = 1.0 over 6 cells, MAE ≈ 0.05. The mixture and its BT twin match (1.126 vs 1.111), as Theorem A says, and the symmetric K = 3 mixture *shortens* the target, as T2.8 predicted. E4.13(b) reads "met" (interim). E4.13(a) on r*-loss is uninformative at one seed: the zero null (MAE 0.13) beats both laws (fixed step 0.17, direction 0.24), as the power caveat expected.
+
+## 2026-12-09
+
+- 07 v6 (E4 session 3, seed 1 of m0.2, twin, m0.5, m0.8) COMPLETE at 22:25 IST 2026-12-08. The session was not open overnight, so session 4 was pushed only at 12:07 IST 2026-12-09 (~13.5 h of idle GPU slot; no quota lost).
+- Quota before session 4: 17.09 / 30 GPU-h. Sessions 4 and 5 need ~11.1 h, leaving ~1.8 h margin before the Sat 05:30 IST reset.
+- Dataset `dpo-misspec-results-e4` versioned with 10 E4 runs (seeds 0-1). Note: `kaggle datasets files` paginates at 20 files; use `--page-size 100` to count.
+- Pushed 07 v7 (E4 session 4: seed 1 K3, m1; seed 2 m0.2, m0.5) with `--expect-done E4_epsilon_sweep=10`.
+- Seed-1 runs archived to paper/notes/data/runs/E4_epsilon_sweep/.
+
+### Interim E4 read, seeds 0-1 (seed-paired KL ratio to E_base)
+
+| Cell | seed 0 | seed 1 | mean | predicted |
+|---|---|---|---|---|
+| m0.2 | 0.993 | 0.911 | 0.949 | 0.980 |
+| m0.5 | 1.126 | 0.885 | 0.995 | 1.066 |
+| BT twin of m0.5 | 1.111 | 0.882 | 0.986 | 1.066 |
+| K3 | 0.732 | – | 0.732 | 0.841 |
+| m0.8 | 1.274 | 1.114 | 1.187 | 1.290 |
+| m1 | 1.427 | – | 1.427 | 1.517 |
+
+- Seed-1 baseline KL is high (1.33 vs 1.12 for seed 0), so every seed-1 ratio is lower. Mean-cell Spearman is still 1.0, but the prediction now overshoots every cell (by 0.03-0.10), and within seed 1 m0.2 > m0.5 (0.911 vs 0.885, a reversal of the predicted order by a small margin).
+- Theorem A check (mixture vs BT twin) is tight in both seeds: 1.126 vs 1.111, 0.885 vs 0.882.
+- E4.13(a) (r* loss law) remains uninformative: zero-null MAE 0.10 beats fixed-step 0.14 and direction 0.21.
