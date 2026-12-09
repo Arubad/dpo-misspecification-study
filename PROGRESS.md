@@ -228,3 +228,11 @@ Mean length 151 against the reference's 150; 37 % of generations truncated; rank
 - Seed-1 baseline KL is high (1.33 vs 1.12 for seed 0), so every seed-1 ratio is lower. Mean-cell Spearman is still 1.0, but the prediction now overshoots every cell (by 0.03-0.10), and within seed 1 m0.2 > m0.5 (0.911 vs 0.885, a reversal of the predicted order by a small margin).
 - Theorem A check (mixture vs BT twin) is tight in both seeds: 1.126 vs 1.111, 0.885 vs 0.882.
 - E4.13(a) (r* loss law) remains uninformative: zero-null MAE 0.10 beats fixed-step 0.14 and direction 0.21.
+
+### 2026-12-09 evening
+
+- 07 v7 (E4 session 4) COMPLETE 17:27 IST (5.2 GPU-h). Full-output download hung; re-downloading just the 4 new run folders worked in seconds.
+- Dataset versioned to 14 runs; pushed 07 v8 (E4 session 5: seed 2 of twin, K3, m0.8, m1) at 18:32 IST; guard passed with 14 runs. Quota at push: 22.30 / 30 GPU-h; session 5 is ~5.8 h, ending the week near 28 h.
+- Interim KL ratios (seed-paired) after 14 runs; mean over available seeds vs prediction:
+  m0.2 0.966 (3 seeds) vs 0.980; m0.5 1.017 (3) vs 1.066; twin 0.997 (2) vs 1.066; K3 0.741 (2) vs 0.841; m0.8 1.194 (2) vs 1.290; m1 1.358 (2) vs 1.517.
+  The order of cell means matches the prediction; K3 < 1 replicates (0.732, 0.750); m1 > m0.8 replicates in both seeds. The prediction still overshoots every cell (shrinkage-like), which the final write-up must report.

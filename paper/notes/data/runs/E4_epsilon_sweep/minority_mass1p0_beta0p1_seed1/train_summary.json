@@ -1,0 +1,17 @@
+{
+  "n_pairs": 15000,
+  "steps": 469,
+  "final_loss": 0.6795963744322459,
+  "final_reward_acc": 0.5,
+  "last10_reward_acc": 0.58125,
+  "train_gpu_hours": 2.1366049266523786,
+  "device": "cuda",
+  "adapter": "/kaggle/working/results/E4_epsilon_sweep/minority_mass1p0_beta0p1_seed1/adapter",
+  "label_n_pairs": 15000,
+  "label_frac_label_matches_majority": 0.6515333333333333,
+  "label_mean_p_exact": 0.4997122413888101,
+  "label_mean_abs_len_diff": 33.50386666666667,
+  "label_frac_chosen_longer": 0.3346,
+  "displacement_mean_logp_delta_chosen": 1.892228603363037,
+  "displacement_frac_chosen_decreased": 0.27734375
+}
