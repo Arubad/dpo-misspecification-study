@@ -252,7 +252,7 @@ Mean length 151 against the reference's 150; 37 % of generations truncated; rank
   | m0.8 | 1.197 | 1.290 | 0.021 | 0.094 | 0.202 |
   | m1 | 1.352 | 1.517 | −0.067 | 0.117 | 0.283 |
 
-  - (b) **met**: Spearman 0.94 (interim was 1.0; m0.5 and the twin swap order by 0.014, inside noise). K3 < 1 and m1 > m0.8 hold. The label-only prediction overshoots every cell; the overshoot grows with the predicted departure from 1 (a shrinkage of about 0.7 toward 1), which the write-up must report.
+  - (b) **met**: Spearman 0.94 (interim was 1.0; m0.5 and the twin swap order by 0.014, inside noise). K3 < 1 and m1 > m0.8 hold. The label-only prediction lies above the observed ratio in every cell (obs − pred: −0.01, −0.05, −0.04, −0.10, −0.09, −0.17 in table order). This is not shrinkage toward 1: K3 and m0.2 land further below 1 than predicted. The write-up must report this downward offset.
   - Theorem A (mixture vs BT twin): KL 1.013 vs 1.027, r*-loss −0.001 vs −0.014.
   - (a) mechanically **met** (fixed-step MAE 0.078 beats direction 0.149; paired diff CI [−0.071, −0.012]). But the zero null (MAE 0.049) beats both laws, so the r*-loss reading must say that neither law beats "no loss". K3 is the only cell with a clear loss (0.161).
 - Still open: E3 seeds 1–2 (deferred cells last), E5 (notebook 08), the H2 run with `epsilon_by_minority_mass.json`, and the paper write-up of E4.
