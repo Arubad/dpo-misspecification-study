@@ -256,3 +256,13 @@ Mean length 151 against the reference's 150; 37 % of generations truncated; rank
   - Theorem A (mixture vs BT twin): KL 1.013 vs 1.027, r*-loss −0.001 vs −0.014.
   - (a) mechanically **met** (fixed-step MAE 0.078 beats direction 0.149; paired diff CI [−0.071, −0.012]). But the zero null (MAE 0.049) beats both laws, so the r*-loss reading must say that neither law beats "no loss". K3 is the only cell with a clear loss (0.161).
 - Still open: E3 seeds 1–2 (deferred cells last), E5 (notebook 08), the H2 run with `epsilon_by_minority_mass.json`, and the paper write-up of E4.
+
+### 2026-12-19 evening: use this week's GPU quota (owner request)
+
+- Quota API at 18:25 IST: 0.00 GPU-h used this week, next reset 2026-12-26 00:00 UTC (05:30 IST). (The owner thought it resets tomorrow; the API says a week from now.)
+- Remaining GPU work: E5 12 runs (never started), E3 seeds 1–2 6 runs, about 29 GPU-h in total. Order: E5 seed 0 → E3 seeds 1–2 at γ 0.1 / 0.3 → E5 seed 1 → E5 seed 2 → E3 γ = 0.02 seeds 1–2 (the registered cut cells).
+- Notebook 08 now runs seed-major with at most 2 runs per T4 (`--minimum --skip-existing --seed-major --max-runs 2`). Its "do not run before the H3 decision" note is replaced: amendment 2026-12-04 (6) [delegated] kept the H3 cells.
+- Dry run of the cell selection: 08 session 1 trains dpo/restricted and auxdpo/full/m0.5 on T4 0, auxdpo/restricted and auxdpo/full/m0 on T4 1 (seed 0). 06 session 2 trains γ 0.1 seeds 1–2 on T4 0 and γ 0.3 seeds 1–2 on T4 1.
+- Cost estimate for E5: a DPO run is 2.4–2.8 h; each AuxDPO run whose sketch isn't cached adds about half a run, so 08 session 1 is about 7.5 h wall. Worst case if it dies at the end: 4 runs, about 7.5 GPU-h. The two full-capacity AuxDPO runs on separate T4s may both compute the seed-0 full sketch (duplicated work, not an error).
+- New private dataset `arushb/dpo-misspec-results-e3` (E3 seed-0 runs, 4 run folders under `results/`; verified with `kaggle datasets files`).
+- 18:35 IST pushed **08 v1** (E5 session 1; source 04; guard E_base ≥ 3) and **06 v3** (E3 session 2; source 04 + dataset e3; guard E3 ≥ 4, E_base ≥ 3). Both QUEUED at push.

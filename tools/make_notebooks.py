@@ -121,8 +121,9 @@ NOTEBOOKS = [
      "all cells at seed 0 first, then seed 1, then seed 2 (amendment 2026-12-04f). Re-run with the previous output attached until all 18 exist. (The first session, 2026-12-04, ran 4 per T4.)",
      [sweep2("configs/epsilon_sweep_0p5b.yaml", "--minimum --skip-existing --seed-major --max-runs 2"), RUN_TABLE], {}),
     ("08_E5_auxdpo", "gpu", "E5: AuxDPO decomposition (H3)",
-     "Attach notebook 04's output (it carries the cache and epsilon from 03 and the shared baseline runs).4 cells x 3 seeds: DPO and AuxDPO on the restricted policy, AuxDPO on the mixture and on the well-specified cell. The first AuxDPO run per seed and capacity computes the reference-gradient sketch (about half a training run); later cells reuse it. **Do not run before the owner decides on the H3 redesign (HANDOFF.md §8).**",
-     [sweep2("configs/auxdpo_cells.yaml"), RUN_TABLE], {}),
+     "Attach notebook 04's output (it carries the cache and epsilon from 03 and the shared baseline runs).4 cells x 3 seeds: DPO and AuxDPO on the restricted policy, AuxDPO on the mixture and on the well-specified cell. The first AuxDPO run per seed and capacity computes the reference-gradient sketch (about half a training run); later cells reuse it. "
+     "H3 cells were kept as registered (amendment 2026-12-04 (6), [delegated]). Seed by seed, at most 2 runs per T4 per session (about 7.5 h with the sketches); from the second session on, attach the private dataset `dpo-misspec-results-e5` holding the finished E5 runs.",
+     [sweep2("configs/auxdpo_cells.yaml", "--minimum --skip-existing --seed-major --max-runs 2"), RUN_TABLE], {}),
     ("09_E6_online_two_timescale", "gpu", "E6 (stretch): online two-timescale DPO",
      "Attach notebook 04's output. Only after milestone 4, and only if the owner keeps E6 (HANDOFF.md §6 recommends moving it to the tabular testbed). Produces `convergence_curve.csv` per cell.",
      ["!python -m src.run online --config configs/online_two_timescale.yaml --cell minority_mass=0.0,seed=0", "!python -m src.run online --config configs/online_two_timescale.yaml --cell minority_mass=0.3,seed=0", RUN_TABLE], {}),
