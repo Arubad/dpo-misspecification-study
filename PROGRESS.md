@@ -267,3 +267,16 @@ Mean length 151 against the reference's 150; 37 % of generations truncated; rank
 - New private dataset `arushb/dpo-misspec-results-e3` (E3 seed-0 runs, 4 run folders under `results/`; verified with `kaggle datasets files`).
 - 18:27 IST pushed **08 v1** (E5 session 1; source 04; guard E_base ≥ 3) and **06 v3** (E3 session 2; source 04 + dataset e3; guard E3 ≥ 4, E_base ≥ 3). Both QUEUED at push.
 - 18:47 IST 08 v1 RUNNING (about 20 min in the queue waiting for a T4×2 machine); guard passed (3 baseline runs and the cache imported from 04). 06 v3 stays QUEUED behind it (one GPU session per account). The shards log to files, so per-run progress is visible only when the session ends. Expected end about 02:30 IST 2026-12-20.
+
+## 2026-12-20
+
+- 00:55 IST **08 v1 (E5 seed 0) and 06 v3 (E3 seeds 1–2 at γ 0.1 / 0.3) both COMPLETE**, 4 of 4 runs each. They ran **in parallel**: the account allowed two GPU sessions this time (06 left the queue while 08 ran). GPU used 11.44 h of 30. AuxDPO wall time 2.7–3.4 h per run (sketch included), DPO restricted 2.35 h.
+- Archived 8 runs (E3 ×4, E5 ×4). Dataset `dpo-misspec-results-e3` versioned to 8 runs; pushed **06 v4** (E3 session 3: γ = 0.02 seeds 1–2, guard E3 ≥ 8) at about 01:10 IST.
+- Housekeeping: yesterday's dry run of the cell selection had created two empty run folders in the archive (`run_dir` makes the folder); removed. Harmless (guards and `--skip-existing` key on `metrics.json`).
+- **H1, 3 seeds at γ = 0.1 / 0.3: confirmed.** Length ratio at γ = 0.3: 1.42 / 1.47 / 1.45 (all > 1.25); KL ratio 9.0 (CI 7.4–11.1); all-levels reading 6 of 7 comparisons > 1.25 (γ = 0.02 still has seed 0 only).
+- **E5 seed 0 (interim):**
+  - Policy-class gap significant (win-rate 0.097, CI 0.038–0.160), but restricted DPO barely leaves the reference (KL 0.033, win-rate 0.508). AuxDPO restricted gives the same policy (win 0.508, KL 0.032): **recovery 0.0**, as theory T4 predicted (< 5 %).
+  - Mixture clause: **cell invalid**. DPO at m = 0.5 has no win-rate gap to the baseline (−0.024, CI −0.068 to +0.021), consistent with E4's three seeds (relative r*-loss −0.001), so more E5 seeds cannot make this clause testable.
+  - AuxDPO costs nothing when well specified (+0.010, CI −0.030 to +0.051).
+  - Diagnostic flagged in HANDOFF: median reference-gradient norm 324 (full) / 92 (restricted). The null-space penalty dominates the loss (final total 85 full / 8.0 restricted against DPO's 0.69). δ has |δ| mean 0.045 and max 0.168, **identical in all three AuxDPO cells**, so the offsets are set by the penalty terms, not by the labels. HANDOFF names a λ_null rescaling by 1/‖g‖² as an owner-approved amendment; not applied.
+- E5 seeds 1–2 (about 12 GPU-h) held pending the owner's decision.
