@@ -124,6 +124,13 @@ NOTEBOOKS = [
      "Attach notebook 04's output (it carries the cache and epsilon from 03 and the shared baseline runs).4 cells x 3 seeds: DPO and AuxDPO on the restricted policy, AuxDPO on the mixture and on the well-specified cell. The first AuxDPO run per seed and capacity computes the reference-gradient sketch (about half a training run); later cells reuse it. "
      "H3 cells were kept as registered (amendment 2026-12-04 (6), [delegated]). Seed by seed, at most 2 runs per T4 per session (about 7.5 h with the sketches); from the second session on, attach the private dataset `dpo-misspec-results-e5` holding the finished E5 runs.",
      [sweep2("configs/auxdpo_cells.yaml", "--minimum --skip-existing --seed-major --max-runs 2"), RUN_TABLE], {}),
+    ("13_E5b_auxdpo_scaled", "gpu", "E5b (exploratory): AuxDPO with a rescaled null-space penalty, session A",
+     "Exploratory, amendment 2026-12-21; not a test of H3. Attach notebook 04's output. AuxDPO `paper_scaled` (lambda_null / median ||g||^2) at offset lr 5e-2 (3 seeds) and 5e-3 (seed 0), "
+     "restricted and full capacity, well-specified labels. This session trains seed 0 of all four cells (2 runs per T4, about 6 h); session B (13b) trains seeds 1-2 of the lr 5e-2 arm in parallel.",
+     [sweep2("configs/auxdpo_scaled.yaml", "--skip-existing --seed-major --max-runs 2"), RUN_TABLE], {}),
+    ("13b_E5b_auxdpo_scaled_s12", "gpu", "E5b (exploratory): AuxDPO with a rescaled null-space penalty, session B",
+     "Exploratory, amendment 2026-12-21. Attach notebook 04's output. Same config as 13; `--defer seed=0` makes this session train seeds 1-2 of the lr 5e-2 arm (2 runs per T4) while 13 trains seed 0.",
+     [sweep2("configs/auxdpo_scaled.yaml", "--skip-existing --seed-major --max-runs 2 --defer \"seed=0\""), RUN_TABLE], {}),
     ("09_E6_online_two_timescale", "gpu", "E6 (stretch): online two-timescale DPO",
      "Attach notebook 04's output. Only after milestone 4, and only if the owner keeps E6 (HANDOFF.md §6 recommends moving it to the tabular testbed). Produces `convergence_curve.csv` per cell.",
      ["!python -m src.run online --config configs/online_two_timescale.yaml --cell minority_mass=0.0,seed=0", "!python -m src.run online --config configs/online_two_timescale.yaml --cell minority_mass=0.3,seed=0", RUN_TABLE], {}),

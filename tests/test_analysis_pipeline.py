@@ -215,3 +215,29 @@ def test_h2_uses_only_registered_masses_and_twin_tost_flags():
     assert 0.8 not in masses and 1.0 not in masses and 0.5 in masses
     assert "m=1|K=2|eta=0|twin=0" in rep["severity"]["cells"] and "m=0.8|K=2|eta=0|twin=0" in rep["severity"]["cells"]
     assert rep["H2"]["bt_twin"]["0.5"]["tost_win_rate"] in ("equivalent", "inconclusive", "different", "no CI")
+
+
+def test_e5b_scaled_runs_do_not_enter_h3_and_get_own_report():  # amendment 2026-12-21
+    root = _tree()
+    rep0 = analyze(root)
+    for s in range(3):  # exploratory arm whose restricted cell would flip H3 if it leaked in (it recovers nothing)
+        _write(root, "E5b_auxdpo_scaled", {"algorithm": "auxdpo", "auxdpo_variant": "paper_scaled", "auxdpo_lr": 0.05, "capacity": "restricted", "seed": s}, 0.55, 100)
+        _write(root, "E5b_auxdpo_scaled", {"algorithm": "auxdpo", "auxdpo_variant": "paper_scaled", "auxdpo_lr": 0.05, "capacity": "full", "seed": s}, 0.70, 100, kl=0.8)
+    rep = analyze(root)
+    assert rep["H3"]["verdict"] == rep0["H3"]["verdict"] == "confirmed", rep["H3"]
+    assert rep["H3"]["policy_class_cell"]["recovery"]["mean"] == rep0["H3"]["policy_class_cell"]["recovery"]["mean"]
+    arm = rep["E5b_auxdpo_scaled"]["arms"]["lr=0.05"]
+    assert arm["n_restricted"] == arm["n_full"] == 3
+    assert abs(arm["policy_class_cell"]["recovery"]["mean"]) < 1e-9  # same per-prompt wins as restricted DPO
+    assert all(abs(v - 0.8) < 1e-9 for v in arm["kl_ratio_by_seed"].values())
+
+
+def test_e5b_config_cells():
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    cfg = load_yaml(os.path.join(here, "configs", "auxdpo_scaled.yaml"))
+    cells = list(iter_cells(cfg))
+    assert len(cells) == 8
+    f = [run_factors(resolve(cfg, c)) for c in cells]
+    assert all(x["algorithm"] == "auxdpo" and x["auxdpo_variant"] == "paper_scaled" for x in f)
+    assert sorted({x["auxdpo_lr"] for x in f}) == [0.005, 0.05]
+    assert sum(x["auxdpo_lr"] == 0.05 for x in f) == 6

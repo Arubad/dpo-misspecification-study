@@ -475,10 +475,41 @@ def _recovery(full: List[Dict], broken: List[Dict], fixed: List[Dict]) -> Dict:
     return out
 
 
+def _is_registered_aux(f: Dict) -> bool:
+    return (f.get("auxdpo_variant") or "paper") == "paper" and abs(float(f.get("auxdpo_lr") or 5e-3) - 5e-3) < 1e-12
+
+
+def e5b_auxdpo_scaled(rows: List[Dict], beta: float = 0.1) -> Dict:
+    """Exploratory (amendment 2026-12-21, E5b): AuxDPO with lambda_null / median ||g||^2 (``paper_scaled``), per offset lr.
+    Per arm: recovery of the restricted-capacity gap (as H3), the well-specified cost against the baseline, and the
+    seed-paired KL ratio to the baseline.  Not a test of H3; H3 uses the registered runs only."""
+    full = baseline(rows, beta)
+    pc_d = select(rows, beta=beta, gamma=0.0, minority_mass=0.0, label_flip_eta=0.0, algorithm="dpo", capacity="restricted")
+    arms: Dict = {}
+    lrs = sorted({float(_factors(r).get("auxdpo_lr") or 5e-3) for r in rows if _factors(r).get("auxdpo_variant") == "paper_scaled"})
+    for lr in lrs:
+        sel = lambda cap: select(rows, beta=beta, gamma=0.0, minority_mass=0.0, label_flip_eta=0.0, algorithm="auxdpo", capacity=cap,
+                                 auxdpo_variant="paper_scaled", auxdpo_lr=lr)
+        r_aux, f_aux = sel("restricted"), sel("full")
+        arm: Dict = {"n_restricted": len(r_aux), "n_full": len(f_aux)}
+        if full and pc_d and r_aux:
+            arm["policy_class_cell"] = _recovery(full, pc_d, r_aux)
+            arm["vs_restricted_dpo"] = diff_ci(r_aux, pc_d)
+        if full and f_aux:
+            arm["well_specified_cost"] = diff_ci(f_aux, full)
+            kl = lambda rs: {int(_factors(r)["seed"]): float(r["kl_to_ref"]["mean"] if isinstance(r["kl_to_ref"], dict) else r["kl_to_ref"]) for r in rs if "kl_to_ref" in r}
+            kb, ka = kl(full), kl(f_aux)
+            arm["kl_ratio_by_seed"] = {s: ka[s] / kb[s] for s in sorted(set(ka) & set(kb)) if kb[s]}
+        arms[f"lr={lr:g}"] = arm
+    return {"arms": arms} if arms else {"verdict": "inconclusive", "reason": "no paper_scaled AuxDPO runs"}
+
+
 def test_h3(rows: List[Dict], beta: float = 0.1) -> Dict:
     """H3 (v0.2): AuxDPO recovers >= 50% of the policy-class gap (restricted vs full capacity, well-specified labels)
     in >= 2 of 3 seeds AND < 20% of the largest-eps mixture gap.  Refuted if > 50% of the mixture gap or < 20% of the
-    policy-class gap.  ``rows``: all runs (baseline, restricted dpo/auxdpo, mixture dpo/auxdpo)."""
+    policy-class gap.  ``rows``: all runs (baseline, restricted dpo/auxdpo, mixture dpo/auxdpo).
+    Only the registered AuxDPO (``auxdpo_variant`` paper, offset lr 5e-3) enters; E5b's exploratory variants do not."""
+    rows = [r for r in rows if _factors(r).get("algorithm") != "auxdpo" or _is_registered_aux(_factors(r))]
     full = baseline(rows, beta)
     pc_d = select(rows, beta=beta, gamma=0.0, minority_mass=0.0, label_flip_eta=0.0, algorithm="dpo", capacity="restricted")
     pc_a = select(rows, beta=beta, gamma=0.0, minority_mass=0.0, label_flip_eta=0.0, algorithm="auxdpo", capacity="restricted")

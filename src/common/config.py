@@ -65,6 +65,7 @@ SWEEP_KEY_PATHS: Dict[str, str] = {
     "capacity": "model.capacity",
     "bt_twin": "annotator.bt_twin",
     "auxdpo_variant": "train.auxdpo_variant",
+    "auxdpo_lr": "train.auxdpo_lr",
     "learning_rate": "train.learning_rate",
     "epochs": "train.epochs",
     # repo 2

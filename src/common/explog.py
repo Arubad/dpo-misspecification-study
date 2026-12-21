@@ -46,6 +46,7 @@ def run_factors(resolved: Dict[str, Any]) -> Dict[str, Any]:
         "axis_weight": float(a.get("axis_weight", 1.0)),
         "algorithm": t.get("algorithm", "dpo"),
         "auxdpo_variant": t.get("auxdpo_variant", "paper") if t.get("algorithm") == "auxdpo" else None,
+        "auxdpo_lr": float(t.get("auxdpo_lr", 5e-3)) if t.get("algorithm") == "auxdpo" else None,
         "capacity": m.get("capacity", "full"),
         "beta": float(t.get("beta", 0.1)),
         "seed": int(t.get("seed", 0)),

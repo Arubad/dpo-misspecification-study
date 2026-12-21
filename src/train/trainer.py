@@ -138,10 +138,18 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
     sketch: Optional[torch.Tensor] = None
     aux_diag: Dict = {}
     if algorithm == "auxdpo":
-        aux = AuxOffsets(len(responses), cap=float(t.get("auxdpo_cap", 1.0)) if variant == "paper" else 0.0).to(device)
-        if variant == "paper":
+        paper_like = variant in ("paper", "paper_scaled")
+        aux = AuxOffsets(len(responses), cap=float(t.get("auxdpo_cap", 1.0)) if paper_like else 0.0).to(device)
+        if paper_like:
             # A_{theta0}: per-response gradients of log pi at the LoRA initialisation, sketched once
             sketch, aux_diag = load_or_compute_sketch(cfg, model, tok, responses, pairs, device)
+            if variant == "paper_scaled":
+                # exploratory (amendment 2026-12-21, E5b): lambda_null / median ||g||^2, i.e. the penalty sees unit-median
+                # gradients.  With the paper's constants the penalty is ~100x the DPO loss here and the offsets ignore the labels.
+                used_ids = torch.as_tensor(np.unique(np.r_[pairs["chosen_id"].values, pairs["rejected_id"].values]))
+                scale = float(sketch[used_ids].norm(dim=1).median())
+                sketch = sketch / scale
+                aux_diag = {**aux_diag, "null_scale_median_norm": scale}
             sketch = sketch.to(device)
             param_groups.append({"params": [aux.raw], "lr": float(t.get("auxdpo_lr", 5e-3)), "name": "aux", "fixed_lr": True})
         else:
@@ -217,7 +225,7 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
                 cw = torch.tensor(pairs["chosen_id"].values[idx], device=device)
                 cl = torch.tensor(pairs["rejected_id"].values[idx], device=device)
                 kw.update(delta_w=d[cw], delta_l=d[cl])
-                if variant == "paper":
+                if variant in ("paper", "paper_scaled"):
                     pen = auxdpo_penalties(d, sketch, cw, cl, float(t.get("auxdpo_lambda_null", 1.0)), float(t.get("auxdpo_lambda_amp", 0.01)))
                     kw.update(aux_penalty=pen["penalty"])
                     extra = {"aux_null": float(pen["null"].item()), "aux_amp": float(pen["amp"].item())}
@@ -255,7 +263,11 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
     if aux is not None:
         d = aux.value().detach().cpu()
         used = torch.tensor(np.unique(np.r_[pairs["chosen_id"].values, pairs["rejected_id"].values]))
-        summary.update({"aux_variant": variant, "aux_abs_mean_used": float(d[used].abs().mean()), "aux_abs_max": float(d.abs().max()), **{f"aux_{k}": v for k, v in aux_diag.items()}})
+        dw, dl = d[torch.as_tensor(pairs["chosen_id"].values)], d[torch.as_tensor(pairs["rejected_id"].values)]
+        summary.update({"aux_variant": variant, "aux_lr": float(t.get("auxdpo_lr", 5e-3)), "aux_abs_mean_used": float(d[used].abs().mean()), "aux_abs_max": float(d.abs().max()),
+                        # do the offsets follow the labels?  0.5 = they ignore them; and their size on the DPO logit
+                        "aux_label_agree": float((dw > dl).float().mean()), "aux_logit_abs_mean": float((dw - dl).abs().mean()),
+                        **{f"aux_{k}": v for k, v in aux_diag.items()}})
     with open(os.path.join(out_dir, "train_summary.json"), "w") as f:
         json.dump(summary, f, indent=2)
     return summary
