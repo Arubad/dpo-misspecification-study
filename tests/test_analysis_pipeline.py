@@ -241,3 +241,16 @@ def test_e5b_config_cells():
     assert all(x["algorithm"] == "auxdpo" and x["auxdpo_variant"] == "paper_scaled" for x in f)
     assert sorted({x["auxdpo_lr"] for x in f}) == [0.005, 0.05]
     assert sum(x["auxdpo_lr"] == 0.05 for x in f) == 6
+
+
+def test_h3_policy_class_refutes_even_when_mixture_cell_invalid():  # registered "or" (2026-10-18); S6 invalidates cells only
+    root = tempfile.mkdtemp()
+    for s in range(3):
+        _write(root, "E_base_wellspecified", {"seed": s}, 0.70, 100)
+        _write(root, "E4_epsilon_sweep", {"minority_mass": 0.5, "K": 2, "seed": s}, 0.70, 100)  # no mixture gap
+        _write(root, "E5_auxdpo", {"algorithm": "dpo", "capacity": "restricted", "seed": s}, 0.55, 100)
+        _write(root, "E5_auxdpo", {"algorithm": "auxdpo", "capacity": "restricted", "seed": s}, 0.55, 100)  # recovers nothing
+        _write(root, "E5_auxdpo", {"algorithm": "auxdpo", "capacity": "full", "minority_mass": 0.5, "K": 2, "seed": s}, 0.70, 100)
+    rep = analyze(root)
+    assert rep["H3"]["verdict"].startswith("refuted"), rep["H3"]["verdict"]
+    assert "mixture cell invalid" in rep["H3"]["verdict"]

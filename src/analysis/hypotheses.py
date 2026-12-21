@@ -528,7 +528,15 @@ def test_h3(rows: List[Dict], beta: float = 0.1) -> Dict:
         out["verdict"] = "cell invalid: restricted policy shows no significant win-rate gap to full capacity"
         return out
     if mx is None or not mx["gap_significant"]:
-        out["verdict"] = "cell invalid: mixture cell shows no significant win-rate gap" if mx is not None else "inconclusive"
+        # The registered refutation is an "or": < 20 % of a valid policy-class gap refutes H3 whatever the mixture cell
+        # shows (PREREGISTRATION 2026-10-18).  S6 marks only the cell without a gap as invalid, not the hypothesis.
+        rec_pc_pooled = pc["recovery"]["mean"]
+        mx_status = "mixture cell invalid (no significant win-rate gap)" if mx is not None else "mixture cell missing"
+        if np.isfinite(rec_pc_pooled) and rec_pc_pooled < 0.2:
+            out["verdict"] = f"refuted: policy-class recovery < 20 %; {mx_status}"
+        else:
+            out["verdict"] = f"cell invalid: {mx_status}" if mx is not None else "inconclusive"
+        out["mixture_clause"] = mx_status
         return out
     rec_pc = [v for v in pc["recovery_by_seed"].values() if np.isfinite(v)]
     n_pc = int(np.sum(np.array(rec_pc) >= 0.5))
