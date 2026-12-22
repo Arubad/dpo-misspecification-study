@@ -24,3 +24,11 @@ def test_odd_part_linearity():
     assert torch.allclose(odd["hinge"][inner], -2 * xs[inner], atol=1e-6)   # hinge: (1-z)-(1+z) = -2z, linear only inside |z| <= 1
     assert not torch.allclose(odd["hinge"], -2 * xs, atol=1e-2)
     assert not torch.allclose(odd["exp"], -2 * xs, atol=1e-1)      # exp: -2 sinh z
+
+
+def test_rdpo_sign_matches_park_eq9():
+    """Park et al. (2024) Eq. 9: -log sigma(beta h + alpha (|y_w| - |y_l|)); a longer chosen answer lowers the loss."""
+    from src.train.dpo_loss import loss_rdpo
+    z, lw, ll = torch.tensor([0.2]), torch.tensor([300.0]), torch.tensor([100.0])
+    assert torch.isclose(loss_rdpo(z, lw, ll, 0.005), -torch.nn.functional.logsigmoid(z + 0.005 * 200.0)).all()
+    assert loss_rdpo(z, lw, ll, 0.005) < -torch.nn.functional.logsigmoid(z)

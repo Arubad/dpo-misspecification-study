@@ -3,7 +3,7 @@
 Notation: h = log pi(y_w|x)/pi_ref(y_w|x) - log pi(y_l|x)/pi_ref(y_l|x).
 
 dpo     : -log sigmoid(beta * h)                                 (Rafailov et al. 2023)
-rdpo    : -log sigmoid(beta * h - alpha * (|y_w| - |y_l|))       (Park et al. 2024, length regulariser)
+rdpo    : -log sigmoid(beta * h + alpha * (|y_w| - |y_l|))       (Park et al. 2024, Eq. 9, length regulariser)
 auxdpo  : -log sigmoid(beta * h + delta_w - delta_l) + penalty(delta)
           where delta is one free scalar per cached response (Gopalan, Ray
           Chowdhury, Banerjee, ICLR 2026).  delta lets the implicit reward
@@ -37,7 +37,9 @@ def loss_dpo(z: torch.Tensor) -> torch.Tensor:
 
 
 def loss_rdpo(z: torch.Tensor, len_w: torch.Tensor, len_l: torch.Tensor, alpha: float) -> torch.Tensor:
-    return -F.logsigmoid(z - alpha * (len_w - len_l)).mean()
+    # Park et al. (2024) Eq. 9: + alpha (|y_w| - |y_l|).  A longer chosen answer already gets a larger margin, so DPO
+    # pushes less on length.  (Before 2026-12-22 this read '-', the wrong sign; no reported run used R-DPO.)
+    return -F.logsigmoid(z + alpha * (len_w - len_l)).mean()
 
 
 def loss_auxdpo(z: torch.Tensor, delta_w: torch.Tensor, delta_l: torch.Tensor, penalty: torch.Tensor) -> torch.Tensor:
