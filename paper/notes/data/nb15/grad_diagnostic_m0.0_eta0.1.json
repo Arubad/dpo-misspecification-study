@@ -1,0 +1,60 @@
+{
+  "n_prompts": 100,
+  "rms_margin": 0.23753068805405905,
+  "frac_abs_margin_gt_1": 0.0016666666666666668,
+  "chi_mean": 1.7192036492098067e-09,
+  "losses": {
+    "logistic": {
+      "grad_diff_norm": 8.83551153569591e-07,
+      "grad_label_norm": 445.89019994476547,
+      "ratio": 1.981544231470081e-09,
+      "predicted_ratio_A1": 0.0,
+      "eta": 0.1,
+      "grad_label_eta_norm": 356.7118903238503,
+      "eta_norm_ratio": 0.7999993952951598,
+      "eta_cosine": 1.0000000011253356,
+      "eta_predicted_ratio": 0.8,
+      "e0_1_verdict": "holds"
+    },
+    "exp": {
+      "grad_diff_norm": 1.812089779703081e-06,
+      "grad_label_norm": 957.6527239271236,
+      "ratio": 1.8922201487320983e-09,
+      "predicted_ratio_A1": 1.616648216486862e-11,
+      "eta": 0.1,
+      "grad_label_eta_norm": 766.1221897982806,
+      "eta_norm_ratio": 0.8000000111278144,
+      "eta_cosine": 1.0000000012095456,
+      "eta_predicted_ratio": 0.8,
+      "e0_1_verdict": "holds"
+    },
+    "sigmoid": {
+      "grad_diff_norm": 4.3661979741939185e-07,
+      "grad_label_norm": 216.05572823264222,
+      "ratio": 2.0208665652652956e-09,
+      "predicted_ratio_A1": 8.08324108243431e-12,
+      "eta": 0.1,
+      "grad_label_eta_norm": 172.84462663668793,
+      "eta_norm_ratio": 0.8000002038852407,
+      "eta_cosine": 1.0000000016433561,
+      "eta_predicted_ratio": 0.8,
+      "e0_1_verdict": "holds"
+    },
+    "hinge": {
+      "grad_diff_norm": 1.767102451360618e-06,
+      "grad_label_norm": 888.5125715493695,
+      "ratio": 1.9888322438467944e-09,
+      "predicted_ratio_A1": 0.0,
+      "eta": 0.1,
+      "grad_label_eta_norm": 710.8095444046434,
+      "eta_norm_ratio": 0.7999994228164365,
+      "eta_cosine": 1.0000000081474572,
+      "eta_predicted_ratio": 0.8,
+      "e0_1_verdict": "holds"
+    }
+  },
+  "adapter": "/kaggle/working/results/E_base_wellspecified/beta0p1_seed0/adapter",
+  "minority_mass": 0.0,
+  "perturb": 0.0,
+  "eta": 0.1
+}

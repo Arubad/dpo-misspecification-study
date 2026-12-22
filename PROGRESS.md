@@ -343,7 +343,7 @@ Mean length 151 against the reference's 150; 37 % of generations truncated; rank
 
 - **Citation audit applied** (9c68c4d, d334653): all 37 references and cited theorem numbers checked against the papers; 18 entries corrected, R-DPO sign fixed (never used in a reported run). Report: `paper/notes/citation_audit_2026-12-22.md`.
 - **arXiv package** (04023c5): `paper/arxiv/arxiv_submission.tar.gz` builds with pdflatex + bibtex (22 pages, 0 errors, 41 references). Form fields and checklist in `paper/arxiv/metadata.md`; regenerate with `tools/make_arxiv_package.py --tar`, check with `tools/arxiv_build_check.sh`. Test PDF: `paper/arxiv/check/main_pdflatex.pdf` (layout not yet checked by eye).
-- **E0.1** running on Kaggle CPU (notebook 15); result recorded below when it finishes.
+- **E0.1 holds** (notebook 15, Kaggle CPU, finished 16:17 IST; seed-0 baseline adapter, 100 prompts × 6 pairs). Under η = 0.1 the label-dependent gradient is 0.7999994 times the clean one with cosine 1.0000000 (logistic); all four losses are within 7 × 10⁻⁷ of 0.8 with cosine ≥ 0.99999999. Result in `paper/notes/data/nb15/`; draft, LaTeX and arXiv package updated (still 22 pages, 0 errors). Every registered prediction except E7 is now scored.
 
 ### Resume next week (after the Sunday GPU reset)
 1. Check quota (`kaggle_quota.py`; a push refusal is authoritative). If `kaggle` says "Authentication required", the owner runs `kaggle auth login --force`.
