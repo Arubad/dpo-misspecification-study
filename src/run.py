@@ -234,8 +234,9 @@ def cmd_grad_diagnostic(args):
         if not found:
             raise SystemExit("no E_base_wellspecified adapter under " + results_root())
         adapter = found[0]
-    out = os.path.join(results_root(), "diagnostics", f"grad_diagnostic_m{args.minority_mass}.json")
-    run_diagnostic(load_yaml(args.config), adapter, n_prompts=int(args.n_prompts), minority_mass=float(args.minority_mass), out_path=out)
+    eta = float(getattr(args, "eta", 0.0) or 0.0)
+    out = os.path.join(results_root(), "diagnostics", f"grad_diagnostic_m{args.minority_mass}" + (f"_eta{eta:g}" if eta else "") + ".json")
+    run_diagnostic(load_yaml(args.config), adapter, n_prompts=int(args.n_prompts), minority_mass=float(args.minority_mass), out_path=out, eta=eta)
 
 
 def cmd_tabular(args):
@@ -264,7 +265,7 @@ def main(argv=None):
     s = sub.add_parser("cache-report"); s.add_argument("--config", required=True); s.add_argument("--max-prompts", default=2000); s.set_defaults(fn=cmd_cache_report)
     s = sub.add_parser("prepare-eval"); s.add_argument("--config", required=True); s.set_defaults(fn=cmd_prepare_eval)
     s = sub.add_parser("log-sync"); s.add_argument("--results", default=None); s.set_defaults(fn=cmd_log_sync)
-    s = sub.add_parser("grad-diagnostic"); s.add_argument("--config", default="configs/epsilon_sweep_0p5b.yaml"); s.add_argument("--adapter", default="auto"); s.add_argument("--n-prompts", default=100); s.add_argument("--minority-mass", default=0.5); s.set_defaults(fn=cmd_grad_diagnostic)
+    s = sub.add_parser("grad-diagnostic"); s.add_argument("--config", default="configs/epsilon_sweep_0p5b.yaml"); s.add_argument("--adapter", default="auto"); s.add_argument("--n-prompts", default=100); s.add_argument("--minority-mass", default=0.5); s.add_argument("--eta", default=0.0); s.set_defaults(fn=cmd_grad_diagnostic)
     s = sub.add_parser("tabular"); s.add_argument("--out", default=os.path.join("results", "tabular")); s.set_defaults(fn=cmd_tabular)
     s = sub.add_parser("analyze"); s.add_argument("--results", default=None); s.set_defaults(fn=cmd_analyze)
     s = sub.add_parser("smoke"); s.add_argument("--model", default="Qwen/Qwen2.5-0.5B-Instruct"); s.set_defaults(fn=cmd_smoke)
