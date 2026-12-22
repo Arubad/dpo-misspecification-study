@@ -319,3 +319,14 @@ Mean length 151 against the reference's 150; 37 % of generations truncated; rank
   - Verdict labels made strict: E4.4 falsified as registered (1.001 > 1, within noise); E4.5 missed, not falsified; E0.5 point value missed; E4.9 point estimates only; E3.1′ missed at 3 levels, not falsified.
   - Overclaims removed: "ε orders nothing" (it correlates +0.49, confounded with target size); "twin and mixture match" (only tilt is TOST-equivalent); "predicts KL" → "orders KL"; the m ≥ 0.5 "distance offsets direction" reading is now labelled post hoc in the text; amendments "precede any result they affect", not "any training run".
   - Previously unreported predictions added: E0.1 (not run), E0.3 IQR 0.83, E0.4, E4.8 (magnitudes 5–8× off; entropy identity holds), L3 (not cleanly tested: 0.17 % of margins > 1), E5.4 (tabular only), E3.5 (superseded), E4.10's K = 3 and η sub-clauses (reversed in point estimate).
+
+## 2026-12-22: E5b complete (exploratory AuxDPO, rescaled penalty)
+
+- Notebooks 13 v1 and 13b v1 finished at 07:13 IST (8 runs, about 2.0–2.1 GPU-h of training each; week total 15.5 GPU-h). The first output download stalled for 84 minutes; I restarted it per kernel in parallel and it finished in 4 minutes. Archived to `paper/notes/data/runs/E5b_auxdpo_scaled/`; `EXPERIMENT_LOG.md` synced.
+- **Offsets work now.** Label agreement 0.947–0.951 in all 8 runs; |δ_w − δ_l| 0.13 (arm S, lr 5e-3) and 0.88–0.89 (arm SL, lr 5e-2); final total loss 0.66–0.91 (E5: 85–108 full).
+- **Scored against amendment 2026-12-21:**
+  - **E5b.1 met.**
+  - **E5b.2 met:** SL recovery 1.6 % pooled, seeds 6.9 / −3.1 / 1.6 %, CI [−36 %, +29 %].
+  - **E5b.3 KL clause met:** full-capacity KL ratio to the seed-paired baseline 0.876 / 0.871 / 0.912, all three below 1. **No-gain clause missed:** win-rate +0.8 points, CI [−2.7, +4.8], upper end above +3. **Not falsified.**
+  - **E5b.4 met:** arm S restricted +1.0 point vs DPO; full KL ratio 0.988.
+- Reading: E5's null was not an artefact of inert offsets. With working offsets AuxDPO absorbs part of the label signal at full capacity (about 10 % less KL for the same win-rate) and still recovers nothing in the rank-2 class. Draft updated; no `[PENDING]` left.
