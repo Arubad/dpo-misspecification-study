@@ -1,8 +1,7 @@
-% Generated from the "## References" section of paper/draft.md (commit bedb62c).
+% Generated from the "## References" section of paper/draft.md (commit 9c68c4d).
 % Every field is taken only from what that section states: authors are surnames only,
-% "et al." is written as "and others", and the draft's verification markers and remarks
-% are kept verbatim in the note field. No DOI, venue, page, volume or arXiv id was added.
-% (dag) = unverified against the PDF; (ddag) = cited from memory or a search summary.
+% "et al." is written as "and others", and remarks the draft attaches to an entry are kept
+% in the note field. No DOI, venue, page, volume or arXiv id was added.
 
 @misc{an2026,
   author       = {An and Nakshbandi and Du},
@@ -13,7 +12,7 @@
 
 @misc{azar2023,
   author       = {Azar and others},
-  title        = {{A General Theoretical Paradigm to Understand Learning from Human Preferences ({IPO})}},
+  title        = {{A General Theoretical Paradigm to Understand Learning from Human Preferences (IPO)}},
   howpublished = {arXiv:2310.12036},
   year         = {2023}
 }
@@ -23,53 +22,42 @@
   title   = {{Pairwise comparison and ranking in tournaments}},
   journal = {Ann. Math. Statist.},
   volume  = {34},
+  number  = {2},
   pages   = {501--510},
-  year    = {1963},
-  note    = {(\ddag)}
+  year    = {1963}
 }
 
 @misc{chidambaram2024,
   author       = {Chidambaram and Seetharaman and Syrgkanis},
-  title        = {{Direct Preference Optimization with Unobserved Preference Heterogeneity}},
-  howpublished = {arXiv:2405.15065 / 2510.15716},
-  year         = {2024}
+  title        = {{Direct Preference Optimization With Unobserved Preference Heterogeneity: The Necessity of Ternary Preferences}},
+  howpublished = {arXiv:2405.15065},
+  year         = {2024},
+  note         = {(v2 2025)}
 }
 
 @misc{chowdhury2024,
   author       = {Chowdhury and Kini and Natarajan},
-  title        = {{Provably Robust {DPO}}},
+  title        = {{Provably Robust DPO}},
   howpublished = {arXiv:2403.00409},
   year         = {2024}
 }
 
-@misc{im2024,
-  author       = {Im and Li},
-  title        = {{Understanding the Learning Dynamics of Alignment with Human Feedback}},
-  howpublished = {arXiv:2403.18742},
-  year         = {2024},
-  note         = {(\dag; abstract only)}
-}
-
-@misc{im2025,
-  author       = {Im and Li},
-  title        = {{How Well Can Preference Optimization Generalize Under Noisy Feedback?}},
-  howpublished = {arXiv:2510.01458},
-  year         = {2025},
-  note         = {(\dag; partly read)}
-}
-
 @misc{dubois2024,
   author       = {Dubois and Galambosi and Liang and Hashimoto},
-  title        = {{Length-Controlled {AlpacaEval}}},
+  title        = {{Length-Controlled AlpacaEval}},
   howpublished = {arXiv:2404.04475},
-  year         = {2024},
-  note         = {(\ddag)}
+  year         = {2024}
 }
 
-@misc{duchi,
-  author       = {Duchi and Mackey and Jordan},
-  title        = {{The asymptotics of ranking algorithms}},
-  howpublished = {arXiv:1204.1688}
+@article{duchi2013,
+  author  = {Duchi and Mackey and Jordan},
+  title   = {{The asymptotics of ranking algorithms}},
+  journal = {Ann. Statist.},
+  volume  = {41},
+  number  = {5},
+  pages   = {2292--2323},
+  year    = {2013},
+  note    = {arXiv:1204.1688}
 }
 
 @misc{dumoulin2023,
@@ -81,38 +69,45 @@
 
 @misc{ge2024,
   author       = {Ge and others},
-  title        = {{Axioms for {AI} Alignment from Human Feedback}},
+  title        = {{Axioms for AI Alignment from Human Feedback}},
   howpublished = {arXiv:2405.14758},
   year         = {2024}
 }
 
-@misc{golz2025,
-  author       = {G{\"o}lz and Haghtalab and Yang},
-  title        = {{Distortion of {AI} Alignment}},
-  howpublished = {arXiv:2505.23749},
+@misc{gopalan2025,
+  author       = {Gopalan and {Ray Chowdhury} and Banerjee},
+  title        = {{Why DPO is a Misspecified Estimator and How to Fix It}},
+  howpublished = {arXiv:2510.20413},
   year         = {2025}
 }
 
-@misc{gopalan2025,
-  author       = {Gopalan and {Ray Chowdhury} and Banerjee},
-  title        = {{Why {DPO} is a Misspecified Estimator and How to Fix It}},
-  howpublished = {arXiv:2510.20413},
+@misc{golz2025,
+  author       = {G{\"o}lz and Haghtalab and Yang},
+  title        = {{Distortion of AI Alignment}},
+  howpublished = {arXiv:2505.23749},
   year         = {2025}
 }
 
 @misc{hamilton2023,
   author       = {Hamilton and Tawn and Firth},
-  title        = {{The many routes to the ubiquitous {Bradley--Terry} model}},
+  title        = {{The many routes to the ubiquitous Bradley--Terry model}},
   howpublished = {arXiv:2312.13619},
   year         = {2023}
+}
+
+@inproceedings{holliday2026,
+  author    = {Holliday and Lesnikowski and Maura-Rivero},
+  title     = {{An Axiomatic Analysis of DPO and NLHF as Reference-Dependent Probabilistic Voting Rules}},
+  booktitle = {NeurIPS},
+  year      = {2026},
+  note      = {arXiv:2611.39371}
 }
 
 @misc{huang2024,
   author       = {Huang and others},
   title        = {{Post-hoc Reward Calibration: A Case Study on Length Bias}},
   howpublished = {arXiv:2409.17407},
-  year         = {2024},
-  note         = {(\ddag)}
+  year         = {2024}
 }
 
 @article{huber1963,
@@ -120,16 +115,34 @@
   title   = {{Pairwise comparison and ranking: optimum properties of the row sum procedure}},
   journal = {Ann. Math. Statist.},
   volume  = {34},
+  number  = {2},
   pages   = {511--520},
-  year    = {1963},
-  note    = {(\ddag; title from a search summary)}
+  year    = {1963}
 }
 
-@misc{jiang2011,
-  author       = {Jiang and Lim and Yao and Ye},
-  title        = {{Statistical ranking and combinatorial {Hodge} theory}},
-  howpublished = {arXiv:0811.1067},
-  note         = {(\ddag)}
+@misc{im2025,
+  author       = {Im and Li},
+  title        = {{How Well Can Preference Optimization Generalize Under Noisy Feedback?}},
+  howpublished = {arXiv:2510.01458},
+  year         = {2025}
+}
+
+@misc{im2024,
+  author       = {Im and Li},
+  title        = {{Understanding the Learning Dynamics of Alignment with Human Feedback}},
+  howpublished = {arXiv:2403.18742},
+  year         = {2024}
+}
+
+@article{jiang2011,
+  author  = {Jiang and Lim and Yao and Ye},
+  title   = {{Statistical ranking and combinatorial Hodge theory}},
+  journal = {Math. Program.},
+  volume  = {127},
+  number  = {1},
+  pages   = {203--244},
+  year    = {2011},
+  note    = {arXiv:0811.1067}
 }
 
 @article{joe1988,
@@ -141,84 +154,107 @@
   year    = {1988}
 }
 
-@misc{lddpo2024,
-  key          = {LD-DPO},
-  title        = {{{LD-DPO}}},
-  howpublished = {arXiv:2409.06411},
-  year         = {2024},
-  note         = {(\ddag; authors to be filled in)}
-}
-
 @misc{liang2024,
   author       = {Liang and others},
-  title        = {{{ROPO}}},
+  title        = {{ROPO}},
   howpublished = {arXiv:2404.04102},
   year         = {2024}
 }
 
+@misc{liu2024lddpo,
+  author       = {Liu and Bai and Han and Weng and Xu and Cao and Wang and Cai},
+  title        = {{Length Desensitization in Direct Preference Optimization (LD-DPO)}},
+  howpublished = {arXiv:2409.06411},
+  year         = {2024}
+}
+
+@misc{liu2026shpo,
+  author       = {Liu and Ma and Xing and Yu},
+  title        = {{Sparse Hodge Preference Optimization: Fine-Tuning Language Models toward Alignment beyond Transitive Preferences (SHPO)}},
+  howpublished = {arXiv:2611.30135},
+  year         = {2026}
+}
+
+@inproceedings{lu2024,
+  author    = {Lu and Li and An and Zhao and He and Yin and Sun},
+  title     = {{Eliminating Biased Length Reliance of Direct Preference Optimization via Down-Sampled KL Divergence (SamPO)}},
+  booktitle = {EMNLP},
+  year      = {2024},
+  note      = {arXiv:2406.10957}
+}
+
 @misc{meng2024,
   author       = {Meng and others},
-  title        = {{{SimPO}}},
+  title        = {{SimPO}},
   howpublished = {arXiv:2405.14734},
   year         = {2024}
 }
 
 @misc{mitchell2023,
-  author = {Mitchell},
-  title  = {{A note on {DPO} with noisy preferences ({cDPO})}},
-  year   = {2023},
-  note   = {(\ddag; cited via Chowdhury et al.)}
+  author       = {Mitchell},
+  title        = {{A note on DPO with noisy preferences \& relationship to IPO (cDPO)}},
+  howpublished = {Technical note},
+  year         = {2023},
+  note         = {\url{https://ericmitchell.ai/cdpo.pdf}}
 }
 
-@misc{park2024,
-  author       = {Park and Rafailov and Ermon and Finn},
-  title        = {{Disentangling Length from Quality in {DPO} ({R-DPO})}},
-  howpublished = {arXiv:2403.19159},
-  year         = {2024}
+@inproceedings{park2024,
+  author    = {Park and Rafailov and Ermon and Finn},
+  title     = {{Disentangling Length from Quality in Direct Preference Optimization (R-DPO)}},
+  booktitle = {Findings of ACL},
+  pages     = {4998--5017},
+  year      = {2024},
+  note      = {arXiv:2403.19159}
 }
 
 @misc{procaccia2025,
   author       = {Procaccia and Schiffer and Zhang},
-  title        = {{Clone-Robust {AI} Alignment}},
+  title        = {{Clone-Robust AI Alignment}},
   howpublished = {arXiv:2501.09254},
   year         = {2025}
 }
 
+@inproceedings{pukdee2026,
+  author    = {Pukdee and Balcan and Ravikumar},
+  title     = {{What Does Preference Learning Recover from Pairwise Comparison Data?}},
+  booktitle = {ICML},
+  year      = {2026},
+  note      = {arXiv:2602.10286}
+}
+
+@inproceedings{rafailov2023,
+  author    = {Rafailov and others},
+  title     = {{Direct Preference Optimization: Your Language Model is Secretly a Reward Model}},
+  booktitle = {NeurIPS},
+  year      = {2023},
+  note      = {arXiv:2305.18290}
+}
+
+@inproceedings{rajkumar2014,
+  author    = {Rajkumar and Agarwal},
+  title     = {{A statistical convergence perspective of algorithms for rank aggregation from pairwise data}},
+  booktitle = {ICML},
+  year      = {2014},
+  note      = {PMLR 32(1):118--126}
+}
+
 @misc{ren2024,
   author       = {Ren and Sutherland},
-  title        = {{Learning Dynamics of {LLM} Finetuning}},
+  title        = {{Learning Dynamics of LLM Finetuning}},
   howpublished = {arXiv:2407.10490},
-  year         = {2024},
-  note         = {(\dag)}
+  year         = {2024}
 }
 
-@misc{rafailov2023,
-  author       = {Rafailov and others},
-  title        = {{Direct Preference Optimization}},
-  howpublished = {arXiv:2305.18290},
-  year         = {2023},
-  note         = {(\ddag; id from memory)}
-}
-
-@misc{rajkumar2014,
-  author       = {Rajkumar and Agarwal},
-  title        = {{A statistical convergence perspective of algorithms for rank aggregation from pairwise data}},
-  howpublished = {ICML 2014},
-  year         = {2014},
-  note         = {(\ddag; title from memory)}
-}
-
-@misc{sampo2024,
-  key          = {SamPO},
-  title        = {{{SamPO}}},
-  howpublished = {arXiv:2406.10957},
-  year         = {2024},
-  note         = {(\ddag; authors to be filled in)}
+@misc{vanrooyen2015,
+  author       = {{van Rooyen} and Menon and Williamson},
+  title        = {{Learning with Symmetric Label Noise: The Importance of Being Unhinged}},
+  howpublished = {arXiv:1505.07634},
+  year         = {2015}
 }
 
 @misc{shi2025,
   author       = {Shi and others},
-  title        = {{Understanding the Performance Gap in Preference Learning: A Dichotomy of {RLHF} and {DPO}}},
+  title        = {{Understanding the Performance Gap in Preference Learning: A Dichotomy of RLHF and DPO}},
   howpublished = {arXiv:2505.19770},
   year         = {2025}
 }
@@ -232,18 +268,17 @@
 
 @misc{singhal2023,
   author       = {Singhal and Goyal and Xu and Durrett},
-  title        = {{A Long Way to Go: Investigating Length Correlations in {RLHF}}},
+  title        = {{A Long Way to Go: Investigating Length Correlations in RLHF}},
   howpublished = {arXiv:2310.03716},
-  year         = {2023},
-  note         = {(\ddag)}
+  year         = {2023}
 }
 
-@misc{siththaranjan2024,
-  author       = {Siththaranjan and Laidlaw and Hadfield-Menell},
-  title        = {{Distributional Preference Learning}},
-  howpublished = {arXiv:2312.08358, ICLR 2024},
-  year         = {2024},
-  note         = {(\ddag{} title from memory)}
+@inproceedings{siththaranjan2024,
+  author    = {Siththaranjan and Laidlaw and Hadfield-Menell},
+  title     = {{Distributional Preference Learning: Understanding and Accounting for Hidden Context in RLHF}},
+  booktitle = {ICLR},
+  year      = {2024},
+  note      = {arXiv:2312.08358}
 }
 
 @misc{tang2024,
@@ -251,14 +286,6 @@
   title        = {{Generalized Preference Optimization}},
   howpublished = {arXiv:2402.05749},
   year         = {2024}
-}
-
-@misc{vanrooyen2015,
-  author       = {{van Rooyen} and Menon and Williamson},
-  title        = {{Learning with Symmetric Label Noise: The Importance of Being Unhinged}},
-  howpublished = {arXiv:1505.07634},
-  year         = {2015},
-  note         = {(\dag)}
 }
 
 @misc{wills2026,
@@ -270,14 +297,21 @@
 
 @misc{xiao2025,
   author       = {Xiao and others},
-  title        = {{Theoretical Tensions in {RLHF}}},
+  title        = {{Theoretical Tensions in RLHF}},
   howpublished = {arXiv:2506.12350},
   year         = {2025}
 }
 
+@misc{xu2026,
+  author       = {Xu and Seyfioglu and Bouyarmane},
+  title        = {{Margin Dynamics for Large Language Model Alignment}},
+  howpublished = {arXiv:2611.21766},
+  year         = {2026}
+}
+
 @misc{zhao2023,
   author       = {Zhao and others},
-  title        = {{{SLiC-HF}}},
+  title        = {{SLiC-HF}},
   howpublished = {arXiv:2305.10425},
   year         = {2023}
 }

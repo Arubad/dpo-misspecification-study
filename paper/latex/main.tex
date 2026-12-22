@@ -1,4 +1,4 @@
-% Generated from paper/draft.md (commit bedb62c); draft.md remains the source of truth.
+% Generated from paper/draft.md (commit 9c68c4d); draft.md remains the source of truth.
 %
 % Internal provenance/notes header of draft.md (lines 1-16), kept here as a comment and not typeset:
 % DRAFT, 2026-12-21: every registered LLM run is done (46 runs) and every bracketed result is filled from
@@ -7,9 +7,8 @@
 % rewritten around what held. E5b (exploratory AuxDPO with a rescaled penalty, amendment 2026-12-21, 8 runs) is filled from the `analyze` report's E5b_auxdpo_scaled section and the runs' train summaries.
 % Earlier history: DRAFT 2026-12-04 (revised after amendment 2026-12-04d). Workshop paper, 4 pages + references + appendix. To be converted to LaTeX.
 % Conventions used in this file:
-%   (†)  a theorem, proposition, section or equation number of another paper that was read from arXiv HTML
-%        and must be checked against the PDF before submission.
-%   (‡)  a citation made from memory or from a search summary; the paper must be opened before submission.
+%   Citations: every reference and every cited theorem/section/equation number was checked against the papers on
+%   2026-12-22 (paper/notes/citation_audit_2026-12-22.md); the earlier (†)/(‡) markers are removed.
 % Sources: paper/notes/theory.md (as of commit e210442, incl. "Restatement", T3.4, "Label-only target geometry"),
 % paper/notes/tabular_testbed.md, paper/notes/literature_audit.md (incl. Addendum), PREREGISTRATION.md §8
 % (amendments to 2026-12-04d), PROGRESS.md (from "02:47: pilot cache report").
@@ -66,8 +65,8 @@ But for DPO, $\varepsilon$ is a constant of the population objective at every pa
 \paragraph{Contributions.} 
 
 \begin{enumerate}
-\item \emph{An $\varepsilon$-versus-target-shift test:} the Borda-matched BT twin (same target, $\varepsilon$ = 0); label-only predictions computed on the response cache before training; and seven label cells whose $\varepsilon$ and target disagree in order, including $m=1$ with $\varepsilon$ = 0 and the largest predicted shift. In the LLM the twin's tilt is equivalent to its mixture's, and the $\varepsilon$ = 0 cells (twin, $m=1$) lose no $r^*$ gain; $\varepsilon$'s positive rank correlation with loss runs through target size, with which it is confounded here. The learned sentiment tilt is affine in the label-only Borda tilt ($R^2$ 0.98). A label-only fixed-budget law, the Borda target's size under a label-independent kernel, orders the cells' KL to the reference (Spearman 0.94), overshooting each ratio by 0.01--0.17. The registered equal-KL deficit, which predicts $r^*$-loss in an exact tabular testbed matched to the cache, is falsified in the LLM, and we report it as such.
-\item \emph{An organising result (Theorem A)} on which pairwise losses are blind to non-BT structure. The likelihood case is classical (\citealp{buhlmann1963}~\ddag) and the second-order version is implicit in GPO (\citealp{tang2024}~\ddag); ours are the characterisation for non-likelihood surrogates (stated for arbitrary policy classes, which is immediate once the loss is a function of margins), the cycle condition, the cubic-order sensitivity and a catalogue.
+\item \emph{An $\varepsilon$-versus-target-shift test:} the Borda-matched BT twin (same target, $\varepsilon$ = 0; \citealp{pukdee2026}, build the reverse construction for BT reward learning); label-only predictions computed on the response cache before training; and seven label cells whose $\varepsilon$ and target disagree in order, including $m=1$ with $\varepsilon$ = 0 and the largest predicted shift. In the LLM the twin's tilt is equivalent to its mixture's, and the $\varepsilon$ = 0 cells (twin, $m=1$) lose no $r^*$ gain; $\varepsilon$'s positive rank correlation with loss runs through target size, with which it is confounded here. The learned sentiment tilt is affine in the label-only Borda tilt ($R^2$ 0.98). A label-only fixed-budget law, the Borda target's size under a label-independent kernel, orders the cells' KL to the reference (Spearman 0.94), overshooting each ratio by 0.01--0.17. The registered equal-KL deficit, which predicts $r^*$-loss in an exact tabular testbed matched to the cache, is falsified in the LLM, and we report it as such.
+\item \emph{An organising result (Theorem A)} on which pairwise losses are blind to non-BT structure. The likelihood case is classical \citep{buhlmann1963} and the second-order version is implicit in GPO \citep[\S4.1]{tang2024}; ours are the characterisation for non-likelihood surrogates (stated for arbitrary policy classes, which is immediate once the loss is a function of margins), the cycle condition, the cubic-order sensitivity and a catalogue.
 \item \emph{Smaller results:} the target's tilt in closed form in the minority mass $m$, and what AuxDPO \citep{gopalan2025} can recover.
 \end{enumerate}
 
@@ -84,7 +83,7 @@ P_{ij}=(1-m)\,\sigma(\Delta_1)+m\,\sigma(\Delta_2),\quad \Delta_1=s(a_i-a_j)+\ga
 
 Flip noise maps $P$ to $\eta+(1-2\eta)P$. We use $s=2$, $\lambda=1$, $\beta=0.1$. The symmetric three-annotator mixture has rewards $r^*$, $r^*\pm\lambda f$ with weights $1-m$, $m/2$, $m/2$. At $m=1$ all labels come from the single BT annotator $r^*+\lambda f$.
 
-\paragraph{Distance from BT and the twin.} Per prompt, $r_{\rm proj}=\arg\min_r\sum_{i<j}v_{ij}\,\mathrm{KL}(P_{ij}\,\|\,\sigma(r_i-r_j))$ with $v\equiv 1$ over all six pairs; $\varepsilon$ is the minimum per pair, averaged over prompts ($K\ge3$ is needed, since every $P$ on two responses is BT). The twin $Q_{ij}=\sigma(r_{{\rm proj},i}-r_{{\rm proj},j})$ is BT ($\varepsilon$ = 0) and, by stationarity, has the same $v$-weighted Borda scores as $P$. It is the maximum-entropy distribution with those scores \citep{joe1988}, and $\varepsilon$ equals the mean entropy gap $H(Q)-H(P)$ (Appendix A).
+\paragraph{Distance from BT and the twin.} Per prompt, $r_{\rm proj}=\arg\min_r\sum_{i<j}v_{ij}\,\mathrm{KL}(P_{ij}\,\|\,\sigma(r_i-r_j))$ with $v\equiv 1$ over all six pairs; $\varepsilon$ is the minimum per pair, averaged over prompts ($K\ge3$ is needed, since every $P$ on two responses is BT). The twin $Q_{ij}=\sigma(r_{{\rm proj},i}-r_{{\rm proj},j})$ is BT ($\varepsilon$ = 0) and, by stationarity, has the same $v$-weighted Borda scores as $P$. It is the maximum-entropy distribution with those scores \citep{joe1988}, and $\varepsilon$ equals the mean entropy gap $H(Q)-H(P)$ (Appendix A). \citet[\S7.5, App.~D.4]{pukdee2026} build the reverse construction for BT reward learning: they perturb a BT distribution by zero-row-sum 3-cycle circulations, which keeps its BT projection, and the learned reward converges to the same target.
 
 \section{Theory}
 
@@ -103,7 +102,7 @@ Let the weights be symmetric and label-independent.
 \end{theoremA}
 
 \begin{proof}[Proof idea (Appendix A)]
-Distributions with equal Borda vectors differ by cycle flows (\citeauthor{jiang2011}, 2011~\ddag); a flow $t$ round a triangle changes the loss by $\mu t[g(a)+g(b)-g(a+b)]$, $(a,b)=(d_{12},d_{23})$, which gives Cauchy's equation.
+Distributions with equal Borda vectors differ by cycle flows \citep{jiang2011}; the same triangle construction gives the classical likelihood case (\citealp[\S2.4]{hamilton2023}, after \citealp{buhlmann1963}); a flow $t$ round a triangle changes the loss by $\mu t[g(a)+g(b)-g(a+b)]$, $(a,b)=(d_{12},d_{23})$, which gives Cauchy's equation.
 \end{proof}
 
 \paragraph{Cubic order.} $g$ is odd, so for smooth $f$, $g(x)=g'(0)x+g'''(0)x^3/6+O(x^5)$: every smooth loss is Borda-sufficient to second order. As a heuristic, not a bound, the relative gradient difference between two distributions with equal Borda vectors is of order
@@ -114,12 +113,12 @@ Distributions with equal Borda vectors differ by cycle flows (\citeauthor{jiang2
 \begin{table}[htbp]
 \centering
 \small
-\caption{Catalogue. Loss forms follow the cited papers (\dag{}).}\label{tab:1}
+\caption{Catalogue. Loss forms follow the cited papers (GPO Table~1; \citeauthor{park2024} Eq.~9; \citeauthor{chowdhury2024} Eqs.~11--12; \citeauthor{azar2023} Eq.~17; \citeauthor{zhao2023} Eq.~4; \citeauthor{liang2024} Eq.~11; \citeauthor{meng2024} Eq.~6).}\label{tab:1}
 \begin{tabularx}{\linewidth}{P{4.6cm}P{3.6cm}YP{3.2cm}}
 \toprule
 Loss on the margin & $g(x)$ & Borda-sufficient & $|g'''(0)/6g'(0)|$ \\
 \midrule
-logistic $\mathrm{sp}(-x)$: DPO; R-DPO and AuxDPO (logistic in $h-\alpha\cdot\mathrm{len}$ and $h+\delta$ respectively) & $-x$ & exactly & 0 \\\addlinespace[3pt]
+logistic $\mathrm{sp}(-x)$: DPO; R-DPO and AuxDPO (logistic in $h+\alpha\cdot\mathrm{len}$, \citeauthor{park2024} Eq.~9, and $h+\delta$ respectively) & $-x$ & exactly & 0 \\\addlinespace[3pt]
 label smoothing / cDPO & $-(1-2e)x$ & exactly & 0 \\\addlinespace[3pt]
 unbiased robust DPO (\citeauthor{chowdhury2024}) & $-x/(1-2e)$ & exactly & 0 \\\addlinespace[3pt]
 squared $(x-\kappa)^2$: IPO & $-4\kappa x$ & exactly & 0 \\\addlinespace[3pt]
@@ -133,9 +132,9 @@ logistic with a target margin $\mathrm{sp}(\gamma-x)$: SimPO-type & $\mathrm{sp}
 \end{tabularx}
 \end{table}
 
-ROPO's sample filtering is a label-dependent weight, outside the class; SimPO's margin, unlike R-DPO's length term, does not change sign with the label; losses with one-sided terms (DPOP, Cal-DPO, BCO) are not covered. \citet[Table~1~\dag]{an2026} call the logistic, exponential and hinge losses ``Borda-like''; this is exact only for the logistic.
+ROPO's sample filtering is a label-dependent weight, outside the class; SimPO's margin, unlike R-DPO's length term, does not change sign with the label; losses with one-sided terms (DPOP, Cal-DPO, BCO) are not covered. \citet[Table~1]{an2026} call the logistic, exponential and hinge losses ``Borda-like''; this is exact only for the logistic.
 
-\paragraph{What is not ours.} For likelihood losses, ``win counts are sufficient iff BT'' is classical (\citealp{buhlmann1963}~\ddag; \citealp{huber1963}~\ddag); GPO's Taylor expansion around zero margin (\citealp{tang2024}~\ddag) implies the second-order statement; the squared-loss case is \citet{azar2023}. Theorem A organises these and is not the paper's main claim.
+\paragraph{What is not ours.} For likelihood losses, ``win counts are sufficient iff BT'' is classical \citep{buhlmann1963,huber1963}; GPO's Taylor expansion around zero margin \citep[\S4.1, App.~B.2]{tang2024} implies the second-order statement, though they do not state it; the squared-loss case is \citet{azar2023}. Theorem A organises these and is not the paper's main claim.
 
 \subsection{Corollary: \texorpdfstring{$\varepsilon$}{epsilon} is invisible to DPO}
 
@@ -165,7 +164,7 @@ The Borda tilt is below the naive $m\lambda$ and convex in $m$; the optimum tilt
 
 \subsection{What AuxDPO can recover}
 
-For a restricted class, the gap between the KL-regularised optimum and DPO's policy splits into expressivity, $\beta\min_{\pi\in\Pi_R}\mathbb E\,\mathrm{KL}(\pi\|\pi^*)$, and a projection-distortion remainder; this standard split is implicit in \citeauthor{gopalan2025} (Prop.~9~\dag) and \citeauthor{shi2025} (Prop.~3~\dag). For a log-linear class with exact null-space constraint and BT labels, with $F\succ 0$ and covered pairs connected in every prompt, AuxDPO's minimiser is one natural-gradient step from the reference for every such coverage (this holds for the expected all-pair weights; 4 of the 20 realised three-pair subsets leave a response uncovered): it removes the distortion (in the quadratic regime) and adds no capacity. Its loss is logistic in $h+\delta$, so by Corollary 1 it fits the same Borda target as DPO, tilt included.
+For a restricted class, the gap between the KL-regularised optimum and DPO's policy splits into expressivity, $\beta\min_{\pi\in\Pi_R}\mathbb E\,\mathrm{KL}(\pi\|\pi^*)$, and a projection-distortion remainder; this standard split is implicit in \citeauthor{gopalan2025} (Prop.~9) and \citeauthor{shi2025} (Prop.~3). For a log-linear class with exact null-space constraint and BT labels, with $F\succ 0$ and covered pairs connected in every prompt, AuxDPO's minimiser is one natural-gradient step from the reference for every such coverage (this holds for the expected all-pair weights; 4 of the 20 realised three-pair subsets leave a response uncovered): it removes the distortion (in the quadratic regime) and adds no capacity. Its loss is logistic in $h+\delta$, so by Corollary 1 it fits the same Borda target as DPO, tilt included.
 
 \subsection{A fixed training budget: the target's size matters too}
 
@@ -262,7 +261,7 @@ $m=1$ & 0 & 0.276 & 0.278 & 0.263 & 0.261 \\
 
 Spearman(loss, deficit) is 0.93 / 0.96 / 0.93 in the three regimes; Spearman(loss, $\varepsilon$) is $-0.46$ / $-0.61$ / $-0.46$. On the tilted cells the deficit is within 13\% of the measured loss near the reference and within 30\% in every regime (the largest relative miss is $m=0.2$, where the loss is smallest; at $m=0.8$ and $m=1$ it is within 6\%); the two $\varepsilon$ = 0 cells hold the largest loss and a mid-sized one. The residual is attenuation (about 1\% at the optimum for flip noise and the three-annotator mixture), which a cosine cannot see. The same check matched to the 150-prompt pilot gives Spearman 0.94--1.0 against $-0.54$ to $-0.71$ for $\varepsilon$.
 
-\paragraph{AuxDPO.} In the instance of \citeauthor{gopalan2025}'s Proposition 3 (\dag) DPO reverses the preference and AuxDPO returns the predicted $\theta$ = $-0.5$. With features that cannot express $r^*$ and uniform coverage, expressivity is 97--99\% of the win-rate gap and distortion 0.35\%; under log-normal (SD 1.5) coverage distortion is 3.9\% and AuxDPO improves win-rate from 0.542 to 0.553.
+\paragraph{AuxDPO.} In the instance of \citeauthor{gopalan2025}'s Proposition 3 ($r^*=[1,2,0]$, $\pi_\theta\propto[e^\theta,e^{-\theta},1]$) DPO reverses the preference and AuxDPO returns the predicted $\theta$ = $-0.5$, the value in their App. B.4, Table 4. With features that cannot express $r^*$ and uniform coverage, expressivity is 97--99\% of the win-rate gap and distortion 0.35\%; under log-normal (SD 1.5) coverage distortion is 3.9\% and AuxDPO improves win-rate from 0.542 to 0.553.
 
 \section{LLM experiments (pre-registered)}
 
@@ -446,15 +445,15 @@ AuxDPO, full capacity, BT labels & no gain; KL to reference no larger than DPO's
 
 \section{Related work}
 
-\paragraph{Borda and BT.} Win counts are sufficient for the BT likelihood, and BT is the maximum-entropy model given the scores (\citealp{buhlmann1963}~\ddag; \citealp{joe1988}; \citealp[\S2.4, \S3~\dag]{hamilton2023}); \citeauthor{huber1963} (\citeyear{huber1963}~\ddag) notes that row sums are not sufficient outside the BT form. \citet[Thm 3.1~\dag]{siththaranjan2024} show that BTL preference learning orders alternatives by Borda count; \citet[Thm 2.3, 4.2~\dag]{procaccia2025} give weighted, cardinal versions; \citet[Prop.~4.2, \S4.3~\dag]{shirali2025} state it for DPO and IPO; \citet[\S3.1~\dag]{golz2025} use it. All argue at an unrestricted optimum. Writing the identity at every $\theta$ for any class (Corollary 1) is immediate; we claim only its consequence and the twin control.
+\paragraph{Borda and BT.} Win counts are sufficient for the BT likelihood, and BT is the maximum-entropy model given the scores (\citealp{buhlmann1963}; \citealp{joe1988}; \citealp[\S2.4, \S3.1]{hamilton2023}); \citet{huber1963} notes that row sums are not sufficient outside the BT form. \citet[Thm 3.1]{siththaranjan2024} show that BTL preference learning orders alternatives by Borda count; \citet[Thm 2.3, 4.2]{procaccia2025} give cardinal versions, weighted by alternative; \citet[Prop.~4.2 and the remark after it]{shirali2025} state it for DPO and IPO, and note (\S{}4.3) that the target depends on the pair-sampling distribution; \citet[\S3.1]{golz2025} use it. All argue at an unrestricted optimum. \citet[Prop.~2.4, 2.8]{holliday2026} relate DPO's optimum to Borda scores as a probabilistic voting rule. Writing the identity at every $\theta$ for any class (Corollary 1) is immediate; we claim only its consequence and the twin control for DPO on an LLM, of which \citet{pukdee2026} give the reward-model analogue.
 
-\paragraph{Loss families.} \citet[Eq.~8~\dag]{azar2023} show the squared loss optimises total preferences, the weighted Borda score. \citet{tang2024} pose GPO without assuming BT labels; their Taylor analysis implies Borda-sufficiency to second order. \citeauthor{jiang2011} (2011~\ddag) give the gradient/cyclic flow decomposition that Theorem A uses. \citet[Table~1~\dag]{an2026} call logistic, exponential and hinge losses ``Borda-like'' without a condition on the loss. We did not find the characterisation for non-likelihood surrogates and arbitrary classes, the cycle condition or the cubic-order statement; \citeauthor{rajkumar2014} (\citeyear{rajkumar2014}~\ddag) and the ranking-calibration literature were searched but not read.
+\paragraph{Loss families.} \citet[Eqs.~8 and 17]{azar2023} show the squared loss optimises total preferences, the weighted Borda score. \citet{tang2024} pose GPO without assuming BT labels; their Taylor analysis implies Borda-sufficiency to second order. \citet{jiang2011} give the gradient/cyclic flow decomposition that Theorem A uses. \citet[Table~1]{an2026} call logistic, exponential and hinge losses ``Borda-like'' without a condition on the loss. We did not find the characterisation for non-likelihood surrogates and arbitrary classes, the cycle condition or the cubic-order statement; \citet[Thm 16]{rajkumar2014} show that BTL maximum likelihood recovers the Borda-optimal ranking under a low-noise condition, an ordinal statement for unrestricted scores.
 
-\paragraph{DPO under non-BT labels.} \citet[Thm 9, 12~\dag]{wills2026} define a triangle-curl that vanishes iff preferences are BT and bound the excess logistic risk below by it; Corollary 1 adds that this floor is constant in $\theta$. \citet[\S5.2~\dag]{dumoulin2023} and \citet[\S7.3~\dag]{shirali2025} already train on synthetic annotator mixtures. \citet{chowdhury2024} treat flip noise; \citet{chidambaram2024} show binary comparisons do not identify latent user types.
+\paragraph{DPO under non-BT labels.} \citet{wills2026} define a triangle-curl of the preference log-odds that vanishes iff preferences are BT (Thm 7) and, when scores and preferences are bounded away from 0 and 1, bound the excess logistic risk below by it, for any score class (Thm 9) and for ReLU DPO policies (Thm 11); Thm 12 adds finite-sample upper bounds. Corollary 1 adds that this floor is constant in $\theta$. \citet[SHPO]{liu2026shpo} note that DPO's pairwise score is a gradient flow and cannot represent the curl component. \citet[\S5.2]{dumoulin2023} and \citet[\S7.3]{shirali2025} already train on synthetic annotator mixtures. \citet{chowdhury2024} treat flip noise; \citet{chidambaram2024} show binary comparisons do not identify latent user types.
 
-\paragraph{Learning dynamics under noisy labels.} That symmetric label noise scales the expected signal by $1-2\eta$ is classical (\citealp{vanrooyen2015}~\dag) and underlies robust DPO's correction \citep{chowdhury2024}. \citeauthor{im2025} (\citeyear{im2025}~\dag) analyse finite-step preference optimisation under flips in linear models, with $(1-2\varepsilon)^2$ in the sample complexity. \citet[Prop.~1~\dag]{ren2024} give the one-step empirical-NTK form of DPO's change in log-probabilities, and \citeauthor{im2024} (\citeyear{im2024}~\dag) relate how fast alignment proceeds to how distinguishable the preferences are. Section 3.5 combines the one-step kernel picture with Theorem A to give label-only, fixed-budget predictions across kinds of misspecification. We claim only that combination and the lengthen/shorten contrast, not a new dynamics result.
+\paragraph{Learning dynamics under noisy labels.} That symmetric label noise scales the expected signal by $1-2\eta$ is classical \citep[Eq.~2 and App.~C]{vanrooyen2015} and underlies robust DPO's correction \citep{chowdhury2024}. \citet[Thm 3.3]{im2025} analyse finite-step training of GPO-family losses under label flips for a last-layer model on fixed features, with sample complexity growing as $1/(1-2\varepsilon)^2$. \citet[Prop.~1; DPO form Eq.~7]{ren2024} give the one-step empirical-NTK form of DPO's change in log-probabilities, and \citet[Thm 4.1]{im2024} relate how fast alignment proceeds to how distinguishable the preferences are. \citet{xu2026} report that label noise bounds DPO's margins. Section 3.5 combines the one-step kernel picture with Theorem A to give label-only, fixed-budget predictions across kinds of misspecification. We claim only that combination and the lengthen/shorten contrast, not a new dynamics result.
 
-\paragraph{Policy class and length.} \citet[Prop.~1, 3, 9~\dag]{gopalan2025} show DPO's projection can reverse preferences and AuxDPO recovers the in-class RLHF optimum; \citet[Prop.~3~\dag]{shi2025} compare RLHF and DPO in class. \citet[\S4.6~\dag]{park2024} regress the implicit reward on length; \citeauthor{singhal2023} (\citeyear{singhal2023}~\ddag), \citeauthor{dubois2024} (\citeyear{dubois2024}~\ddag), \citeauthor{huang2024} (\citeyear{huang2024}~\ddag), SimPO, LD-DPO and SamPO (\ddag{}) study length bias, so the implied-$\gamma$ intercept need not be zero.
+\paragraph{Policy class and length.} \citet[Prop.~1, 3, 9]{gopalan2025} show DPO's projection can reverse preferences and AuxDPO recovers the in-class RLHF optimum; \citet[Prop.~3]{shi2025} compare RLHF and DPO in class. \citet[\S4.6]{park2024} regress the implicit reward on length; \citet{singhal2023}, \citet{dubois2024}, \citet{huang2024}, SimPO \citep{meng2024}, LD-DPO \citep{liu2024lddpo} and SamPO \citep{lu2024} study length bias, so the implied-$\gamma$ intercept need not be zero.
 
 \section{Limitations}
 
@@ -471,10 +470,10 @@ AuxDPO, full capacity, BT labels & no gain; KL to reference no larger than DPO's
 \item 39\% of cached responses are cut off at 256 tokens, so more than a third of responses are scored by the reward model on truncated text. The cap also bounds how length-driven labels can be and the headroom for H1's +25\% threshold.
 \item Proposition 2 assumes probit and Gaussian attributes and is checked only in a Gaussian testbed. The AuxDPO results use hand-built feature restrictions.
 \item One model, one reward model, one second axis, synthetic annotators. The testbed is Gaussian; it matches the cache's second moments only.
-\item Citations marked (\dag{}) are unverified against PDFs; a systematic database sweep is still open.
+\item Theorem, section and equation numbers of cited papers were checked against the full texts on 2026-12-22; the two 1963 papers only from their first pages and \citeauthor{hamilton2023}'s reproduction. A literature search of arXiv and the web (Semantic Scholar's API was unavailable) found no prior statement of Theorem A or Corollary 1; \citet{pukdee2026} anticipate the twin construction for BT reward learning, and our claim for the twin is limited to DPO on an LLM, every $\theta$ and any class, and the contrast across losses.
 \end{itemize}
 
-\renewcommand{\bibpreamble}{arXiv identifiers are as recorded in the literature audit. Entries marked (\ddag{}) were cited from memory or a search summary and must be opened before submission.\par\medskip}
+\renewcommand{\bibpreamble}{Every entry was checked against the paper on 2026-12-22.\par\medskip}
 \nocite{*}
 \bibliographystyle{plainnat}
 \bibliography{references}

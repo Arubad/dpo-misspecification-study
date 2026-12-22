@@ -315,7 +315,7 @@ The theory makes no prediction for H1's +25% threshold; E3.4 (γ = 0.2 vs 0.3) i
 
 ## References
 
-Every entry was checked against the paper on 2026-12-22 (paper/notes/citation_audit_2026-12-22.md).
+Every entry was checked against the paper on 2026-12-22.
 
 - An, Nakshbandi, Du. Differential Voting. arXiv:2601.18824, 2026.
 - Azar et al. A General Theoretical Paradigm to Understand Learning from Human Preferences (IPO). arXiv:2310.12036, 2023.
