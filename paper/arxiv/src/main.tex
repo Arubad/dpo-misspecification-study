@@ -1,0 +1,521 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xltabular}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage[round]{natbib}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!50!black, citecolor=blue!50!black, urlcolor=blue!50!black, hypertexnames=false}
+
+\setlength{\LTcapwidth}{\linewidth}
+\setlength{\emergencystretch}{2em}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\theoremstyle{plain}
+\newtheorem*{theoremA}{Theorem A}
+\newtheorem{corollary}{Corollary}
+\newtheorem{proposition}[corollary]{Proposition}
+
+\title{Distance from Bradley--Terry is invisible to DPO: separating \texorpdfstring{$\varepsilon$}{epsilon} from target shift}
+\author{Arush Badhe\\[2pt] {\small \textbf{[AFFILIATION -- fill in before submitting]}}\\ {\small \texttt{[EMAIL -- fill in]}}}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+DPO assumes Bradley--Terry (BT) labels, and a natural measure of misspecification is the distance $\varepsilon$ from the labels to the BT family. For DPO, $\varepsilon$ is a constant of the population objective: labels and their BT projection give the same gradient at every parameter value, for every policy class, by the classical sufficiency of win counts. What labels change is DPO's target, their weighted Borda vector, which can be computed before training. An organising result (Theorem A) delimits the losses this applies to: DPO, IPO, cDPO, R-DPO and AuxDPO are blind to non-BT structure; exponential, sigmoid and SimPO-type losses see it at cubic order; the hinge only on triangles straddling its kink. We test the contrast in pre-registered LLM experiments (Qwen2.5-0.5B, LoRA, 46 runs) with a Borda-matched BT twin ($\varepsilon$ = 0, same target) and seven label cells whose $\varepsilon$ and target disagree in order. Theorem A holds: full-batch mixture and twin gradients agree to 2.6e-9 for the logistic loss against 1.6e-3 for the exponential, and trained mixture and twin policies learn equivalent sentiment tilts (0.483 vs 0.476, paired difference CI [$-0.046$, +0.031] inside the registered $\pm 0.05$), with win-rates 0.2 points apart (CI $\pm 4$, too wide to call equivalent). Across seven label cells the learned tilt is affine in the label-only Borda tilt (intercept 0.13, slope 0.75, $R^2$ 0.98), although two cells miss their registered per-cell bands. Our registered direction law, a label-only $r^*$-gain deficit at fixed KL that predicts loss in an exact tabular testbed (Spearman 0.93--0.96), is falsified in the LLM (Spearman $-0.77$ over six cells). $\varepsilon$ does not rescue it: its rank correlation with loss (+0.49) runs through target size, with which it is confounded here, and the two $\varepsilon$ = 0 cells (the twin and a single shifted annotator) lose no $r^*$ gain. After one epoch the labels' clearest effect is on how far the policy moves: the size of the Borda target, computed from labels alone, orders each cell's KL to the reference (Spearman 0.94, registered), though it overshoots every ratio. Post hoc, the cells that move less lose more $r^*$ gain (Spearman $-0.89$ over seven cells); only flip noise, the cell that motivated the fixed-budget law, has a loss whose CI excludes zero (24\%). Between the tilted cells, $r^*$-loss differences are within noise.
+\end{abstract}
+
+\section{Introduction}
+
+DPO \citep{rafailov2023} fits a policy to pairwise labels by logistic regression on a difference of log-probability ratios, assuming one latent reward and BT labels. Real annotators disagree, so the labels are not BT. What, then, determines what DPO learns?
+
+A natural answer is the distance from BT, $\varepsilon=\min_r \mathrm{KL}(P\,\|\,\mathrm{BT}_r)$, the residual of the KL projection that population DPO computes. \citet{wills2026} bound the excess logistic risk below by a related triangle-curl, and our own pre-registered hypothesis H2 predicted a win-rate loss that grows with $\varepsilon$.
+
+But for DPO, $\varepsilon$ is a constant of the population objective at every parameter value and for every policy class, so it cannot move the policy in expectation. This follows from the classical sufficiency of win counts, which we do not claim. What labels change is the \emph{target shift}: where the weighted Borda vector, which DPO does see, points relative to the true reward. It can be computed before training, and we built a test around it that could fail. In the LLM it partly did: the target's direction is learned as predicted, but it does not order $r^*$-loss after one epoch; the target's size orders how far the policy moves.
+
+\paragraph{Contributions.} 
+
+\begin{enumerate}
+\item \emph{An $\varepsilon$-versus-target-shift test:} the Borda-matched BT twin (same target, $\varepsilon$ = 0; \citealp{pukdee2026}, build the reverse construction for BT reward learning); label-only predictions computed on the response cache before training; and seven label cells whose $\varepsilon$ and target disagree in order, including $m=1$ with $\varepsilon$ = 0 and the largest predicted shift. In the LLM the twin's tilt is equivalent to its mixture's, and the $\varepsilon$ = 0 cells (twin, $m=1$) lose no $r^*$ gain; $\varepsilon$'s positive rank correlation with loss runs through target size, with which it is confounded here. The learned sentiment tilt is affine in the label-only Borda tilt ($R^2$ 0.98). A label-only fixed-budget law, the Borda target's size under a label-independent kernel, orders the cells' KL to the reference (Spearman 0.94), overshooting each ratio by 0.01--0.17. The registered equal-KL deficit, which predicts $r^*$-loss in an exact tabular testbed matched to the cache, is falsified in the LLM, and we report it as such.
+\item \emph{An organising result (Theorem A)} on which pairwise losses are blind to non-BT structure. The likelihood case is classical \citep{buhlmann1963} and the second-order version is implicit in GPO \citep[\S4.1]{tang2024}; ours are the characterisation for non-likelihood surrogates (stated for arbitrary policy classes, which is immediate once the loss is a function of margins), the cycle condition, the cubic-order sensitivity and a catalogue.
+\item \emph{Smaller results:} the target's tilt in closed form in the minority mass $m$, and what AuxDPO \citep{gopalan2025} can recover.
+\end{enumerate}
+
+Section 3 is population theory, Section 4 an exact tabular testbed, Section 5 the pre-registered LLM experiments, with every registered prediction reported hit or miss.
+
+\section{Setup}
+
+\paragraph{Scores and labels.} Each prompt $x$ (weight $\mu(x)$) has responses $\{1,\dots,K\}$, $K=4$ in the LLM study. A policy defines scores $h_\theta(x,i)$ and margins $d_{ij}=h_i-h_j$; for DPO, $h_\theta(x,i)=\beta[\log\pi_\theta(i|x)-\log\pi_{\rm ref}(i|x)]$. Labels have $P_{ij}=P(i\succ j\,|\,x)=1-P_{ji}$. Pair weights $w_{ij}=w_{ji}\ge 0$ (how often a pair is trained on) do not depend on the label. The weighted Borda score is $b_i=\sum_j w_{ij}P_{ij}$; $W_i=\sum_j w_{ij}$.
+
+\paragraph{Annotator model.} Let $a=z(r^*)$ be the z-scored true reward, $f$ a z-scored second axis (sentiment) and $L$ the token length. With reward scale $s$, length weight $\gamma$, minority mass $m$ and axis weight $\lambda$,
+\[
+P_{ij}=(1-m)\,\sigma(\Delta_1)+m\,\sigma(\Delta_2),\quad \Delta_1=s(a_i-a_j)+\gamma(L_i-L_j),\quad \Delta_2=\Delta_1+s\lambda(f_i-f_j).
+\]
+
+Flip noise maps $P$ to $\eta+(1-2\eta)P$. We use $s=2$, $\lambda=1$, $\beta=0.1$. The symmetric three-annotator mixture has rewards $r^*$, $r^*\pm\lambda f$ with weights $1-m$, $m/2$, $m/2$. At $m=1$ all labels come from the single BT annotator $r^*+\lambda f$.
+
+\paragraph{Distance from BT and the twin.} Per prompt, $r_{\rm proj}=\arg\min_r\sum_{i<j}v_{ij}\,\mathrm{KL}(P_{ij}\,\|\,\sigma(r_i-r_j))$ with $v\equiv 1$ over all six pairs; $\varepsilon$ is the minimum per pair, averaged over prompts ($K\ge3$ is needed, since every $P$ on two responses is BT). The twin $Q_{ij}=\sigma(r_{{\rm proj},i}-r_{{\rm proj},j})$ is BT ($\varepsilon$ = 0) and, by stationarity, has the same $v$-weighted Borda scores as $P$. It is the maximum-entropy distribution with those scores \citep{joe1988}, and $\varepsilon$ equals the mean entropy gap $H(Q)-H(P)$ (Appendix A). \citet[\S7.5, App.~D.4]{pukdee2026} build the reverse construction for BT reward learning: they perturb a BT distribution by zero-row-sum 3-cycle circulations, which keeps its BT projection, and the learned reward converges to the same target.
+
+\section{Theory}
+
+\subsection{Theorem A: which pairwise losses can see non-BT structure}
+
+Consider $L_f(\theta;P)=\sum_x\mu(x)\sum_{i<j}w_{ij}\,[P_{ij}f(d_{ij})+P_{ji}f(-d_{ij})]$ with $f$ continuous, odd part $g(x)=f(x)-f(-x)$ and even part $\bar f(x)=[f(x)+f(-x)]/2$. Call $L_f$ \emph{Borda-sufficient} on a class if $L_f(\theta;P)-L_f(\theta;P')$ is constant in $\theta$ whenever $P$ and $P'$ have equal weighted Borda vectors. Since $Pf(d)+(1-P)f(-d)=\bar f(d)+(P-\tfrac12)g(d)$, labels enter only through $\sum w_{ij}(P_{ij}-\tfrac12)\,g(d_{ij})$.
+
+\begin{theoremA}
+Let the weights be symmetric and label-independent.
+\begin{itemize}
+\item \textbf{(A-universal)} $L_f$ is Borda-sufficient for every policy class, weighting and $P$ iff $g$ is linear. Then $L_f(\theta;P)=\Phi(\theta)-c\sum_x\mu\sum_i h_\theta(x,i)[b_i(x)-W_i(x)/2]$ with $\Phi$ label-free, for any parametrisation, including parameters shared across prompts.
+\item \textbf{(A-class)} On a given class, with $P$ interior on the covered pairs, $L_f$ is Borda-sufficient iff for every covered cycle the oriented sum $\sum_k\pm g(d_k(\theta))$ is constant in $\theta$. On a forest of covered pairs every loss is Borda-sufficient.
+\item \textbf{(A-analytic)} If $f$ is real-analytic and the attained set of $(d_{12},d_{23})$ on one covered triangle contains an open set (e.g. the Jacobian of $\theta\mapsto(d_{12},d_{23})$ has rank 2 at one $\theta$), Borda-sufficiency forces $g$ to be linear.
+\item \textbf{(Hinge exception)} For the hinge $\max(0,\delta-x)$, $g(a)+g(b)-g(a+b)=-\delta$ when $a,b>\delta$: a constant. The hinge is blind while a triangle's margins are all below $\delta$ and again once they are all past $\delta$ with a fixed ordering of the three responses; it sees non-BT structure only through triangles that straddle $\pm\delta$ or change ordering.
+\end{itemize}
+\end{theoremA}
+
+\begin{proof}[Proof idea (Appendix A)]
+Distributions with equal Borda vectors differ by cycle flows \citep{jiang2011}; the same triangle construction gives the classical likelihood case (\citealp[\S2.4]{hamilton2023}, after \citealp{buhlmann1963}); a flow $t$ round a triangle changes the loss by $\mu t[g(a)+g(b)-g(a+b)]$, $(a,b)=(d_{12},d_{23})$, which gives Cauchy's equation.
+\end{proof}
+
+\paragraph{Cubic order.} $g$ is odd, so for smooth $f$, $g(x)=g'(0)x+g'''(0)x^3/6+O(x^5)$: every smooth loss is Borda-sufficient to second order. As a heuristic, not a bound, the relative gradient difference between two distributions with equal Borda vectors is of order
+\[
+\Big|\frac{g'''(0)}{6g'(0)}\Big|\cdot \mathbb E[d^2]\cdot\chi,\qquad \chi=\frac{\|P-P'\|}{\|P-\tfrac12\|}.\label{eq:A1}\tag{A.1}
+\]
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Catalogue. Loss forms follow the cited papers (GPO Table~1; \citeauthor{park2024} Eq.~9; \citeauthor{chowdhury2024} Eqs.~11--12; \citeauthor{azar2023} Eq.~17; \citeauthor{zhao2023} Eq.~4; \citeauthor{liang2024} Eq.~11; \citeauthor{meng2024} Eq.~6).}\label{tab:1}
+\begin{tabularx}{\linewidth}{P{4.6cm}P{3.6cm}YP{3.2cm}}
+\toprule
+Loss on the margin & $g(x)$ & Borda-sufficient & $|g'''(0)/6g'(0)|$ \\
+\midrule
+logistic $\mathrm{sp}(-x)$: DPO; R-DPO and AuxDPO (logistic in $h+\alpha\cdot\mathrm{len}$, \citeauthor{park2024} Eq.~9, and $h+\delta$ respectively) & $-x$ & exactly & 0 \\\addlinespace[3pt]
+label smoothing / cDPO & $-(1-2e)x$ & exactly & 0 \\\addlinespace[3pt]
+unbiased robust DPO (\citeauthor{chowdhury2024}) & $-x/(1-2e)$ & exactly & 0 \\\addlinespace[3pt]
+squared $(x-\kappa)^2$: IPO & $-4\kappa x$ & exactly & 0 \\\addlinespace[3pt]
+hinge $\max(0,\delta-x)$: GPO's SLiC row & $-2x$ for $|x|\le\delta$, then $-(\delta+|x|)\,\mathrm{sign}\,x$ & except on triangles whose margins straddle $\pm\delta$ & 0 (kink at $\delta$) \\\addlinespace[3pt]
+truncated quadratic $\max(0,1-x)^2$: GPO & $-4x$ for $|x|\le 1$ & while margins are below 1 & 0 (kink at 1) \\\addlinespace[3pt]
+exponential $e^{-x}$: GPO & $-2\sinh x$ & no & 1/6 \\\addlinespace[3pt]
+savage $1/(1+e^x)^2$; sigmoid $\sigma(-x)$ & $-\tanh(x/2)$ for both & no & 1/12 \\\addlinespace[3pt]
+ROPO, logistic plus $\alpha$-weighted sigmoid & $\propto -(x+\alpha\tanh(x/2))$ & no & $\alpha/(24+12\alpha)$; 0.073 at $\alpha$ = 14 \\\addlinespace[3pt]
+logistic with a target margin $\mathrm{sp}(\gamma-x)$: SimPO-type & $\mathrm{sp}(\gamma-x)-\mathrm{sp}(\gamma+x)$ & no for $\gamma$ $\ne$ 0 & $|\sigma''(\gamma)|/6\sigma(\gamma)$; 0.015 at $\gamma$ = 0.5, 0.019 at $\gamma$ = 1.5 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+ROPO's sample filtering is a label-dependent weight, outside the class; SimPO's margin, unlike R-DPO's length term, does not change sign with the label; losses with one-sided terms (DPOP, Cal-DPO, BCO) are not covered. \citet[Table~1]{an2026} call the logistic, exponential and hinge losses ``Borda-like''; this is exact only for the logistic.
+
+\paragraph{What is not ours.} For likelihood losses, ``win counts are sufficient iff BT'' is classical \citep{buhlmann1963,huber1963}; GPO's Taylor expansion around zero margin \citep[\S4.1, App.~B.2]{tang2024} implies the second-order statement, though they do not state it; the squared-loss case is \citet{azar2023}. Theorem A organises these and is not the paper's main claim.
+
+\subsection{Corollary: \texorpdfstring{$\varepsilon$}{epsilon} is invisible to DPO}
+
+\begin{corollary}\label{cor:1}
+Let $Q$ be the BT projection of $P$ computed with the training weights. For any loss with linear $g$, $L(\theta;P)-L(\theta;Q)$ is constant in $\theta$ for every policy class. The residual $\varepsilon$, and the triangle-curl of \citeauthor{wills2026}, change the loss by a constant and cannot change the trained policy in expectation. For nonlinear $g$ the difference is $\sum_x\mu\sum w_{ij}(P_{ij}-Q_{ij})g(d_{ij})$: first order in the residual (order $\sqrt\varepsilon$), third order in the margins.
+\end{corollary}
+
+\emph{Scope.} The identity needs fixed, label-independent weights; with twin weights $v$ and training weights $w$ it holds for all $\theta$ and every label distribution iff $w\propto v$ per prompt (for one fixed $P$, iff $w(P-Q)$ has zero divergence at every response, which $w\propto v$ guarantees). We project over all six pairs and train on a random three, so it holds in expectation over the subsample. Of the 20 three-pair subsets, 16 are spanning trees, on which any labels are BT-consistent, so only 20\% of prompts carry non-BT evidence. Trained twin cells therefore test Theorem A only in expectation; the direct test is a full-batch gradient over all six pairs (Section 5).
+
+\subsection{Target shift, computed from labels alone}
+
+Since $\varepsilon$ is invisible, what a label cell asks the policy to learn is set by its Borda vector. With $F(r)_i=\sum_{j\ne i}\sigma(r_i-r_j)$, Borda matching gives $r_{\rm proj}=F^{-1}(\sum_k m_kF(r_k))$: the target is a Borda-map mean of the annotators' rewards, $m_k$ their masses. The \emph{tilt} is the ratio of the coefficients on $f$ and $a$ in the within-prompt regression of the target on $(a,f)$, computed for the Borda vector (DPO's gradient direction at the reference) and for $r_{\rm proj}$ (the optimum).
+
+\paragraph{Predicted deficit.} Near the reference, at fixed KL, the $r^*$ gain along a target $t$ is proportional to the within-prompt cosine between $t$ and $z(r^*)$. The label-only predicted $r^*$-gain deficit of a cell is $1-\cos(b,r^*)/\cos(b_0,r^*)$, with $b$ its Borda vector and $b_0$ the baseline's. For $h\propto a+\tau f$ it is $\approx\tau^2(1-\rho^2)/2$ with $\rho=\mathrm{corr}(a,f)$, second order in the tilt. Flip noise scales the centred Borda vector by $1-2\eta$ without turning it, so its predicted deficit is zero.
+
+\begin{proposition}[tilt in closed form]\label{prop:2}
+For large $K$, Gaussian attributes with $\rho=\mathrm{corr}(a,f)$ and the probit approximation, let $v_1=1$, $v_2=1+2\lambda\rho+\lambda^2$, $D_k=\sqrt{1+(\pi/4)s^2v_k}$. Then
+\[
+\mathrm{tilt}_B(m)=\frac{m\lambda}{(1-m)\,D_2/D_1+m},\qquad \frac{\mathrm{coef}_{r^*}(m)}{\mathrm{coef}_{r^*}(0)}=(1-m)+m\,D_1/D_2 .
+\]
+\end{proposition}
+
+
+The Borda tilt is below the naive $m\lambda$ and convex in $m$; the optimum tilt is concave; at $\lambda$ = 1 and $\rho$ = 0 the two are within 0.03 for $m\le 0.5$ (at $\lambda$ = 2, 0.68 against 0.61; on our cache at $m=0.5$, 0.41 against 0.38). ``Below $m\lambda$'' assumes $0<m<1$ and $\rho>-\lambda/2$, so that $D_2>D_1$. At the optimum with small $\beta$ the loss is Huber-shaped in $\tau$, through swaps of the top two responses: a smoothed kink in a rank statistic, not a threshold in $\varepsilon$.
+
+\paragraph{\texorpdfstring{$\varepsilon$}{epsilon} as a function of m.} $\varepsilon(0)=\varepsilon(1)=0$, $\varepsilon=O(m^2)$ near 0, and $\varepsilon\le m(1-m)s^2\lambda^2\,\mathbb E[(f_i-f_j)^2]/8$. $\varepsilon$ peaks near $m=0.6$ while the tilt and deficit keep rising to $m=1$; flip noise and the symmetric mixture have positive $\varepsilon$ and near-zero tilt. This makes $\varepsilon$ and the deficit disagree in order across the cells.
+
+\subsection{What AuxDPO can recover}
+
+For a restricted class, the gap between the KL-regularised optimum and DPO's policy splits into expressivity, $\beta\min_{\pi\in\Pi_R}\mathbb E\,\mathrm{KL}(\pi\|\pi^*)$, and a projection-distortion remainder; this standard split is implicit in \citeauthor{gopalan2025} (Prop.~9) and \citeauthor{shi2025} (Prop.~3). For a log-linear class with exact null-space constraint and BT labels, with $F\succ 0$ and covered pairs connected in every prompt, AuxDPO's minimiser is one natural-gradient step from the reference for every such coverage (this holds for the expected all-pair weights; 4 of the 20 realised three-pair subsets leave a response uncovered): it removes the distortion (in the quadratic regime) and adds no capacity. Its loss is logistic in $h+\delta$, so by Corollary 1 it fits the same Borda target as DPO, tilt included.
+
+\subsection{A fixed training budget: the target's size matters too}
+
+Section 3.3's deficit, $1-\cos$ ratio, compares policies at equal distance from the reference. Our runs instead stop after a fixed number of steps (one epoch). Margins stay small throughout (held-out mean 0.03--0.05), so the DPO gradient is, to first order, $-\beta J^\top b$ at every step. If Adam's second-moment estimate is set by per-example gradient noise rather than by the mean gradient (batch signal-to-noise small, which we now log), its preconditioner does not depend on the labels, and the implicit reward moves by $\Delta h\approx cKb$ with a label-independent kernel $K$. To first order the $r^*$ gain is then proportional to $\langle r^*,Kb\rangle$ and the KL to $\|Kb\|^2$: the \emph{projection} of the target on $r^*$, not its direction alone. Flip noise rescales the target, $b\mapsto(1-2\eta)b$ (the attenuation behind robust DPO's correction, \citealt{chowdhury2024}), so for any $K$ the $\eta$ = 0.1 control should keep 0.80 of the $r^*$ gain and 0.64 of the KL, while the direction law predicts no loss. We measured 0.76 and 0.62 (\S{}5). This reading was formed after that result; we registered its forward predictions for the mixture cells (E4.13) before opening any of them. With an isotropic $K$, a crude placeholder, the label-only predictions differ by cell type. A tilted minority \emph{lengthens} the target as well as turning it, so at a fixed step count it costs less than its turn alone ($m=1$: 0.12 against 0.28). Symmetric disagreement and flip noise \emph{shorten} the target without turning it, which costs $r^*$ gain at a fixed step count but nothing at a fixed KL (K = 3: 0.09 against 0.005; $\eta$: 0.20 against 0). The rank correlation with $\varepsilon$ is $-0.07$ over the six mixture cells, so under either law $\varepsilon$ does not order the damage.
+
+\section{Tabular testbed}
+
+The testbed uses $K=4$ fixed responses per prompt, the study's annotator code, $s=2$, $\beta=0.1$, exact population losses, and tabular (a free logit per response), linear and MLP policies. Absolute win-rates do not transfer to an LLM; statements about labels, targets and gradients do.
+
+\paragraph{Theorem A.} Table 2 reports $\|\nabla L(P_{\rm mix})-\nabla L(P_{\rm twin})\|/\|\nabla L(P_{\rm mix})-\nabla L(P\equiv\tfrac12)\|$ at $m=0.5$, $\lambda$ = 1.
+
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Mixture versus twin, relative gradient difference.}\label{tab:2}
+\begin{tabularx}{\linewidth}{P{3.6cm}*{5}{Y}}
+\toprule
+loss & linear, rms margin 0.10 & MLP, 0.24 & tabular, 0.25 & tabular, 0.76 & tabular, 2.5 \\
+\midrule
+logistic (DPO), cDPO, squared (IPO) & 4e-11 & 6e-11 & 1e-9 & 1e-9 & 1e-9 \\
+truncated quadratic & 4e-11 & 6e-11 & 6e-9 & 4.7e-4 & 8.4e-3 \\
+hinge & 4e-11 & 6e-11 & 8e-8 & 3.6e-3 & 3.3e-2 \\
+exponential & 2.5e-4 & 1.5e-3 & 7.2e-4 & 4.0e-3 & 3.2e-4 \\
+savage = sigmoid & 1.3e-4 & 7.2e-4 & 3.9e-4 & 3.8e-3 & 4.9e-2 \\
+logistic + margin 0.5 & 2.3e-5 & 1.3e-4 & 7.0e-5 & 5.9e-4 & 3.6e-3 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Linear-$g$ losses are zero to solver precision; kinked losses are zero until margins reach the kink. At small margins exponential : savage : margin-logistic is 1 : 0.50 : 0.092, as Table 1 predicts; (A.1) is right within a factor 2 for rms margin up to 0.3.
+
+\paragraph{Size.} At the tabular optimum the mixture-minus-twin win-rate is 0.0000 for the logistic and squared losses, $-0.0018$ (hinge) and +0.0015 (exponential) at $\lambda$ = 1, and at most 0.007 at $\lambda$ = 2, with no consistent sign; target shift costs 5 to 10 points. With SGD on sampled labels (3 pairs per prompt, 2,000 prompts, 12 seeds) the mixture-minus-twin win-rate is within $\pm 0.0006$ for linear and MLP policies, while the well-specified annotator beats the mixture by 0.086 $\pm 0.004$ at $m=0.5$.
+
+\paragraph{Tilt and dissociations.} Table 3 checks Proposition 2 ($\lambda$ = 1, $\rho$ = 0). In Table 4, flip noise and the symmetric mixture have $\varepsilon$ equal to or larger than the two-annotator mixture's and about a tenth of its loss; beyond $m\approx 0.6$, $\varepsilon$ falls while the loss rises.
+
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Mixture sweep at the tabular optimum.}\label{tab:3}
+\begin{tabularx}{\linewidth}{*{7}{Y}}
+\toprule
+$m$ & $\varepsilon$ & win-rate loss & tilt at optimum & Borda tilt & closed form & naive $m\lambda$ \\
+\midrule
+0.1 & 0.0007 & 0.004 & 0.096 & 0.079 & 0.077 & 0.10 \\
+0.2 & 0.0015 & 0.014 & 0.177 & 0.161 & 0.159 & 0.20 \\
+0.35 & 0.0025 & 0.035 & 0.292 & 0.291 & 0.289 & 0.35 \\
+0.5 & 0.0031 & 0.064 & 0.408 & 0.432 & 0.430 & 0.50 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Dissociations (tabular optimum, 20,000 prompts, $\rho$ = 0).}\label{tab:4}
+\begin{tabularx}{\linewidth}{P{6cm}YYY}
+\toprule
+annotator & $\varepsilon$ & win-rate loss & tilt \\
+\midrule
+mixture, $m=0.5$, $\lambda$ = 1 & 0.0031 & 0.064 & 0.41 \\
+mixture, $m=0.9$ & 0.0015 & 0.135 & 0.79 \\
+single shifted annotator, $m=1$ & 0 & 0.147 & 1.00 \\
+flip noise, $\eta$ = 0.1 & 0.0036 & 0.006 & 0.00 \\
+symmetric three-annotator, $m=0.5$ & 0.0053 & 0.009 & 0.00 \\
+BT twin of any row & 0 & same as its row & same \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{The label-only deficit predicts loss in size (Table 5).} We matched the testbed to the full response cache (within-prompt SD of $z(r^*)$ 0.54, of $z(f)$ 0.57, correlation 0.11; 3,000 prompts) and measured the relative $r^*$-gain loss $1-\mathrm{gain}/\mathrm{gain}_{\rm baseline}$ near the reference (KL 0.008), at the optimum (KL 1.5), and after one epoch of sampled labels on three of six pairs with an MLP (4 seeds).
+
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Predicted deficit versus measured $r^*$-gain loss (testbed matched to the full cache).}\label{tab:5}
+\begin{tabularx}{\linewidth}{P{2.4cm}*{5}{Y}}
+\toprule
+cell & $\varepsilon$ & predicted deficit & loss near reference & loss at optimum & loss, sampled + MLP \\
+\midrule
+K = 3, $m=0.5$ & 1.3e-3 & 0.001 & 0.000 & 0.008 & 0.002 \\
+$m=0.5$ & 6.3e-4 & 0.085 & 0.092 & 0.094 & 0.097 \\
+$m=0.8$ & 5.3e-4 & 0.196 & 0.207 & 0.201 & 0.195 \\
+$\eta$ = 0.1 & 4.8e-4 & 0.000 & 0.001 & 0.009 & 0.012 \\
+$m=0.2$ & 2.0e-4 & 0.013 & 0.015 & 0.014 & 0.018 \\
+$m=0.5$ twin & 0 & 0.085 & 0.092 & 0.094 & 0.096 \\
+$m=1$ & 0 & 0.276 & 0.278 & 0.263 & 0.261 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Spearman(loss, deficit) is 0.93 / 0.96 / 0.93 in the three regimes; Spearman(loss, $\varepsilon$) is $-0.46$ / $-0.61$ / $-0.46$. On the tilted cells the deficit is within 13\% of the measured loss near the reference and within 30\% in every regime (the largest relative miss is $m=0.2$, where the loss is smallest; at $m=0.8$ and $m=1$ it is within 6\%); the two $\varepsilon$ = 0 cells hold the largest loss and a mid-sized one. The residual is attenuation (about 1\% at the optimum for flip noise and the three-annotator mixture), which a cosine cannot see. The same check matched to the 150-prompt pilot gives Spearman 0.94--1.0 against $-0.54$ to $-0.71$ for $\varepsilon$.
+
+\paragraph{AuxDPO.} In the instance of \citeauthor{gopalan2025}'s Proposition 3 ($r^*=[1,2,0]$, $\pi_\theta\propto[e^\theta,e^{-\theta},1]$) DPO reverses the preference and AuxDPO returns the predicted $\theta$ = $-0.5$, the value in their App. B.4, Table 4. With features that cannot express $r^*$ and uniform coverage, expressivity is 97--99\% of the win-rate gap and distortion 0.35\%; under log-normal (SD 1.5) coverage distortion is 3.9\% and AuxDPO improves win-rate from 0.542 to 0.553.
+
+\section{LLM experiments (pre-registered)}
+
+\paragraph{Pre-registration.} H1--H3, their tests, models and seeds were frozen on 2026-10-13; all amendments are dated and precede any result they affect (E4.12 and E4.13 were added while E4 was training, before any E4 metric was opened). All registered quantitative predictions (E0--E5, L1, and E3.1$'$, E3.7--E3.8, E4.10--E4.13 added 2026-12-04b--h) are reported hit or miss; every number below is computed from the archived runs by \texttt{paper/notes/theory\_checks/score\_llm.py}, \texttt{score\_e0.py} ($\eta$ control), \texttt{h1\_length\_controlled.py}, the registered \texttt{analyze} report (H1--H3, E4.12--E4.13, the E5 recovery CIs) and notebooks 03 and 12 ($\varepsilon$, Tables 6 and 9). Bootstrap CIs for one contrast differ slightly between scripts; Table 7's $\eta$ row quotes \texttt{score\_e0.py}. The registered verdicts were produced mechanically by the analysis notebook on Kaggle (CPU) from the archived runs; its report and figures are in \texttt{paper/figures/} (\texttt{hypothesis\_report.json}; Figure 1, length and KL against $\gamma$; Figure 2, win-rate, margin IQR and calibration against $\varepsilon$ over H2's cells). H2 uses the pre-registered range $m\le 0.5$ only; $m=0.8$ and $m=1$ enter a secondary severity analysis. The theory predicted two registered clauses to fail, and both did: H2's refutation clause triggers (no loss at $m=0.5$), and H3's policy-class clause fails (AuxDPO recovers nothing).
+
+\paragraph{Verdicts.} Both gates pass. H1 is confirmed (length rises 1.42--1.47$\times$ at $\gamma$ = 0.3 in all three seeds). H2 is refuted as registered: the win-rate change at the largest $\varepsilon$ ($m=0.5$, $\varepsilon$ = 5.7e-4) is +2.4 points, CI [$-2.2$, +7.0], and every $\varepsilon$ in H2's range ($m\le0.5$) is at most 5.7e-4, so the ``then breaks'' regime is never reached. Within that range win-rate nominally rises with $\varepsilon$ (+1.2 and +2.4 points at $m=0.2$ and $0.5$, neither significant), the opposite of H2's direction. H3 is refuted by its policy-class clause: AuxDPO recovers 0\% of a significant restricted-capacity gap (recovery CI [$-0.29$, +0.24], wholly below the registered 50\% and centred well below the 20\% refutation line), although that gap is mostly underfitting (Caveats on E5). Its mixture clause cannot be tested (cell invalid: the $m=0.5$ mixture produces no gap). All 46 registered runs exist: baseline 3, E0 3, E3 10, E4 18, E5 12.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_length_vs_gamma.png}
+\caption{Length and KL against $\gamma$.}\label{fig:1}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{figures/fig2_winrate_vs_epsilon.png}
+\caption{Win-rate, margin IQR and calibration against $\varepsilon$ over H2's cells.}\label{fig:2}
+\end{figure}
+
+\paragraph{Setup.} Qwen2.5-0.5B-Instruct, LoRA rank 16 on q/k/v/o, fp32, $\beta$ = 0.1, one epoch, seeds \{0, 1, 2\}, Kaggle T4. 5k prompts with $K=4$ cached reference responses (max 256 new tokens); all six pairs are labelled, three are trained on. $r^*$ is a public reward model; $f$ is SST-2 log-odds. Evaluation: 300 held-out prompts, greedy decoding; implicit-reward regressions on 150 held-out prompts $\times$ 4 cached responses. Comparisons are paired over prompts with bootstrap 95\% CIs; mixture and twin share the pair subsample and label uniforms.
+
+\paragraph{Baseline.} Well-specified DPO passes the registered gate without tuning: win-rate against the reference 0.612 / 0.615 / 0.588 over three seeds (95\% CIs from 0.535 upward), $r^*$ gain 0.235--0.239 (CIs 0.15--0.32), KL to the reference 1.1--1.6, mean length unchanged (151 against 150 tokens). Its implied sentiment tilt is 0.13 on average although its labels carry none: the policy acquires some sentiment without being asked to, so E4.11's registered bands may fail in the same direction for every cell. A baseline-subtracted comparison was declared before any E4 run as a secondary analysis. A one-line model accounts for it. If the implicit reward is a fixed, label-independent linear map $\Pi$ of the Borda target, the implied tilt is a Möbius function of the Borda tilt $\tau$, approximately tilt$_0$ + $\kappa\tau$. Here tilt$_0$ is the baseline's tilt and $\kappa$ is the relative learnability of sentiment against $r^*$. In the testbed this affine fit has $R^2$ 0.998 (intercept 0.04, slope 0.95). It was registered as E4.12 before any E4 result.
+
+\paragraph{Readouts and wording.} The primary readouts for the theory are deterministic or low-noise: the all-six-pair gradient diagnostic (L1, deterministic) and each cell's implied sentiment tilt against its label-only Borda tilt (E4.11; seed SD about 0.08). Win-rate and $r^*$-gain effects are reported with CIs. ``Target shift'' is what a cell asks the policy to learn; a measured loss is called ``damage'' only where its CI excludes zero. Mixture versus twin is a two one-sided test (TOST) with registered margins of $\pm 0.02$ in win-rate, $\pm 0.05$ in per-prompt $r^*$-delta and $\pm 0.05$ in implied tilt: ``equivalent'' only if the paired 95\% CI lies inside the margin, otherwise ``inconclusive'' or ``different''.
+
+\paragraph{Label-only predictions on the cache.} Table 6 is computed from the full response cache (5,000 prompts) before any training; these are the registered targets. $\varepsilon$ and the predicted deficit do not move together: the two $\varepsilon$ = 0 cells carry the largest and a mid-sized deficit, and the cell with the largest $\varepsilon$ has almost none.
+
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Full cache: $\varepsilon$, target tilt and predicted $r^*$-gain deficit per label cell.}\label{tab:6}
+\begin{tabularx}{\linewidth}{P{4cm}YYY}
+\toprule
+cell & $\varepsilon$ & tilt (Borda / optimum) & predicted deficit \\
+\midrule
+K = 3, $m=0.5$ & 1.2e-3 & $-0.03$ / $-0.03$ & 0.005 \\
+$m=0.5$ & 6.1e-4 & 0.41 / 0.38 & 0.085 \\
+$\eta$ = 0.1 control & 5.5e-4 & $-0.01$ / $-0.01$ & 0.000 \\
+$m=0.8$ & 5.1e-4 & 0.72 / 0.66 & 0.197 \\
+$m=0.2$ & 2.3e-4 & 0.15 / 0.15 & 0.013 \\
+BT twin of $m=0.5$ & 0 & 0.41 / 0.38 & 0.085 \\
+$m=1$ & 0 & 0.95 / 1.00 & 0.277 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Across the six cells registered in E4.10 (all but $m=1$), $\varepsilon$ and the deficit are rank-correlated $-0.26$; with $m=1$, $-0.43$ (on the 150-prompt pilot: $-0.66$ and $-0.71$). $\varepsilon$ is 5--8 times below the testbed's because the cached within-prompt reward spread (SD 0.54 in z-units) is about half the testbed's. The reward--sentiment correlation (0.11) gives the symmetric mixture a tilt of $-0.03$, at the edge of registered prediction E4.9 (0 $\pm 0.03$). In a power simulation over the seven cells with these values, P[Spearman(loss, deficit) \textgreater{} Spearman(loss, $\varepsilon$)] is at least 0.99 for per-cell noise SE up to 0.08 in relative $r^*$-loss; $m=1$ separates from $m=0.5$ with probability 0.91 at SE 0.04.
+
+
+{\footnotesize
+\begin{xltabular}{\linewidth}{P{1.5cm}P{2.5cm}YYY}
+\caption{Severity cells (3 seeds each, seed-paired with the baseline). Relative $r^*$-loss is $1-\mathrm{gain}/\mathrm{gain}_{\rm baseline}$ with seed-mean gains; ``direction'' is the registered equal-KL deficit (E4.10), ``fixed-step'' the label-only fixed-budget law (E4.13). $\varepsilon$ and predicted values are notebook 03's registered targets (first 2,000 train prompts; they differ from Table 6 in the third decimal). Tilt bands are E4.11 (Borda tilt $\pm 0.10$). Win-rate change is cell minus baseline, against the reference; KL ratio is the cell's seed-mean KL to the reference over the baseline's (1.34).}\label{tab:7} \\
+\toprule
+cell & $\varepsilon$ & implied tilt & relative $r^*$-loss & win-rate change; KL ratio \\
+\midrule
+\endfirsthead
+\toprule
+cell & $\varepsilon$ & implied tilt & relative $r^*$-loss & win-rate change; KL ratio \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+baseline & 0 (exact) & 0.13 (seeds 0.04 / 0.17 / 0.19; Borda tilt $-0.01$, none registered) & --- & win-rate vs reference 0.605 (seeds 0.612 / 0.615 / 0.588, each CI above 0.5); $r^*$ gain 0.238 \\\addlinespace[3pt]
+$\eta$ = 0.1 control & 5.0e-4: E0.5's falsifier (\textless{} $\tfrac12$ $\varepsilon$(m=0.5) = 2.8e-4) not met, but its point value 3.6e-3 and ``at least $\varepsilon$(m=0.5)'' missed & 0.08 (seeds $-0.01$ / 0.14 / 0.10); minus baseline $-0.06$, CI [$-0.13$, +0.01], every seed lower & 0.24 (seeds 0.35 / 0.18 / 0.19; paired difference in $r^*$ gain $-0.056$, CI [$-0.106$, $-0.002$]); direction 0.000, fixed-step (T2.8, post hoc) 0.20 & $-1.0$ point, CI [$-4.8$, +3.2] (E0.2 holds); KL 0.62 (fixed-step 0.64) \\\addlinespace[3pt]
+K = 3, $m=0.5$ & 1.1e-3 (largest) & 0.09 (seeds 0.01 / 0.14 / 0.13); Borda $-0.03$: outside the band by +0.02; minus baseline $-0.04$ (predicted $-0.02$) & 0.16 (seeds 0.23 / 0.03 / 0.22; paired $r^*$-delta $-0.038$, CI [$-0.086$, +0.011]); direction 0.005, fixed-step 0.087 & $-0.6$ point, CI [$-5.3$, +4.3]; KL 0.75 (predicted 0.84) \\\addlinespace[3pt]
+$m=0.2$ & 2.0e-4 & 0.25 (seeds 0.16 / 0.32 / 0.27); Borda 0.145: outside the band by +0.003; minus baseline 0.12 (predicted 0.16) & 0.03 (seeds 0.17 / $-0.10$ / 0.02); direction 0.013, fixed-step 0.023 & +1.2 points, CI [$-3.3$, +5.7]; KL 0.97 (predicted 0.98) \\\addlinespace[3pt]
+$m=0.5$ & 5.7e-4 & 0.48 (seeds 0.39 / 0.57 / 0.48); Borda 0.41: inside; E4.2's range 0.30--0.55 holds & $-0.00$ (seeds $-0.10$ / $-0.04$ / 0.13); direction 0.088, fixed-step 0.058. E4.4 falsified as registered: $r^*$-gain ratio 1.001 \textgreater{} 1, by 0.001, inside noise & +2.4 points, CI [$-2.2$, +7.0] (E4.5 predicted a 1--2-point loss); KL 1.01 (predicted 1.07) \\\addlinespace[3pt]
+BT twin of $m=0.5$ & 0 (exact) & 0.48 (seeds 0.40 / 0.55 / 0.48); twin $-$ mixture $-0.008$ (TOST margin $\pm 0.05$: equivalent) & $-0.01$ (seeds $-0.12$ / $-0.05$ / 0.13); per-prompt $r^*$-delta twin $-$ mixture +0.003, CI [$-0.047$, +0.055] (margin $\pm 0.05$: inconclusive, CI just wider) & twin $-$ mixture $-0.2$ point, CI [$-4.2$, +3.9] (margin $\pm 2$: inconclusive, CI wider than the margin); KL 1.03 \\\addlinespace[3pt]
+$m=0.8$ & 4.9e-4 & 0.68 (seeds 0.56 / 0.78 / 0.69); Borda 0.71: inside & 0.02 (seeds $-0.07$ / $-0.11$ / 0.25); direction 0.20, fixed-step 0.094 & +0.2 point, CI [$-4.7$, +5.4]; KL 1.20 (predicted 1.29) \\\addlinespace[3pt]
+$m=1$ & 0 (exact) & 0.79 (seeds 0.72 / 0.91 / 0.75); Borda 0.94, optimum 1.00 (not registered under E4.11) & $-0.07$ (seeds $-0.10$ / $-0.12$ / 0.02); direction 0.28 (largest), fixed-step 0.12 & +0.9 point, CI [$-3.8$, +6.0]; KL 1.35 (predicted 1.52) \\
+\end{xltabular}
+}
+
+
+{\small
+\begin{xltabular}{\linewidth}{P{3.4cm}Y}
+\caption{Summary tests of the severity analysis, H2 and the twin.}\label{tab:8} \\
+\toprule
+test & observed \\
+\midrule
+\endfirsthead
+\toprule
+test & observed \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+E4.10, rank order & \textbf{Falsified.} Over the six registered cells (m = 0.2, 0.5, twin, 0.8, K = 3, $\eta$), Spearman(relative $r^*$-loss, direction deficit) $-0.77$ against Spearman(relative $r^*$-loss, $\varepsilon$) +0.49 (win-rate loss: $-0.66$ against +0.31). The two cells with the largest $r^*$-loss, $\eta$ and K = 3, have the smallest predicted deficits \\\addlinespace[3pt]
+tilt as a secondary predictor & Spearman(relative $r^*$-loss, $|$measured tilt$|$) $-0.86$ over seven cells (predicted positive): the more tilted the target, the \emph{less} $r^*$ gain is lost \\\addlinespace[3pt]
+E4.10, $m=0.8$ vs $m=0.5$ & $r^*$-loss difference +0.005, CI [$-0.056$, +0.069]: not falsified (CI includes 0), unresolved \\\addlinespace[3pt]
+$m=1$ vs $m=0.5$ & $-0.016$, CI [$-0.070$, +0.030] (predicted \textgreater{} 0): the point estimate has the opposite sign; unresolved \\\addlinespace[3pt]
+E4.11, tilt bands & \textbf{Falsified as registered:} two cells outside the band, both above it (m = 0.2 by +0.003, K = 3 by +0.02). The baseline-subtracted secondary comparison (declared before any E4 run) puts 5 of 6 cells within $\pm 0.10$; m = 0.8 misses it by 0.08 (difference $-0.18$). The unregistered $m=1$ sits 0.15 \emph{below} its Borda tilt, opposite in sign to the two registered misses: weak tilts are over-learned and strong ones under-learned, the pattern E4.12's slope of 0.75 summarises \\\addlinespace[3pt]
+E4.12, projected Borda targets & \textbf{Met:} intercept 0.129 (baseline tilt 0.134), $\kappa$ = 0.75, $R^2$ 0.983 over seven cells \\\addlinespace[3pt]
+E4.13, fixed training budget (T2.8; registered after E0, before any E4 metric) & (a) \textbf{Met as registered}, but uninformative: mean absolute error against relative $r^*$-loss is 0.078 for the fixed-step law and 0.149 for the direction law (paired difference CI [$-0.071$, $-0.012$]), yet ``no loss in any cell'' scores 0.049, better than both. (b) \textbf{Met:} Spearman(KL ratio, predicted) 0.94; $m=1$ 1.35 (\textgreater{} 1.2); K = 3 0.75 (\textless{} 1.0). The prediction lies above every observed ratio, by 0.01--0.17 \\\addlinespace[3pt]
+twin, rank accuracy & $-0.2$ points ($|\Delta|$ \textless{} 1: holds) \\\addlinespace[3pt]
+$\eta$ attenuation & $r^*$ coefficient ratio 0.76 (seeds 0.71 / 0.82 / 0.75): inside the registered 0.52--1.0, below the ``most likely'' 0.8--1.0; linear response predicts 0.80 \\\addlinespace[3pt]
+K = 3 attenuation & $r^*$ coefficient ratio 0.87, inside the label-only range 0.83--0.91 (Table 6's coefficient columns; not a numbered prediction) \\\addlinespace[3pt]
+H2 ($m\le0.5$ only) & \textbf{Refuted, as the theory predicted (E4.5):} win-rate change at $m=0.5$ +2.4 points, CI [$-2.2$, +7.0]; $\varepsilon$ $\le$ 5.7e-4 everywhere, far below the registered ``$\varepsilon$ $\le$ 0.1'' linear range \\\addlinespace[3pt]
+E0 control, remaining clauses & E0.1 (soft-label gradient check of the 0.8$\times$ scaling) was not run. E0.3's margin-IQR ratio is 0.83 (registered 0.52--1.0): holds. E0.4: implied $\gamma$ equal to the baseline's (difference +0.003, CI [$-0.008$, +0.013]): holds; tilt 0.075 against the predicted 0 (difference from baseline $-0.06$, CI [$-0.13$, +0.01]): point value missed, not falsified \\\addlinespace[3pt]
+margin compression & the margin IQR \emph{grows} 6.7\% at $m=0.5$ (predicted to shrink well under 30\%): H2's compression clause fails \\\addlinespace[3pt]
+other registered E4 predictions & E4.2 holds (tilt 0.48 in [0.30, 0.55], monotone in m: 0.25 / 0.48 / 0.68 / 0.79). E4.4 falsified as registered: $r^*$-gain ratio 1.001 at $m=0.5$ (predicted 0.90--0.93; falsifier ``\textgreater{} 1'' met by 0.001, inside noise); $m=0.2$ 0.97 (predicted 0.98--0.99): missed. E4.5 missed, not falsified: $-23$\% of the baseline gain, i.e. no loss (predicted 8--18\%; falsifier ``\textgreater{} 30\%'' not met). E4.6 undefined (no positive loss at $m=0.5$). E4.7: $r^*$ coefficient ratio 0.99 at both $m=0.2$ and $m=0.5$ (predicted 0.89--0.95 and 0.84--0.88): missed. E4.9, point estimates only (every contrast is within noise): $m=0.8$ has lower $\varepsilon$ and nominally larger $r^*$-loss than $m=0.5$ (as predicted); K = 3 has larger $\varepsilon$ (as predicted), tilt 0.09 (0 $\pm 0.03$: missed), and nominally the \emph{larger} $r^*$-loss (K = 3 $-$ $m=0.5$ in $r^*$-delta $-0.038$, CI about [$-0.09$, +0.03]), so its ``loss under a quarter of $m=0.5$'s'' clause misses. E4.10's sub-clauses loss(K = 3) \textless{} loss($m=0.5$) and loss($\eta$) \textless{} loss($m=0.5$) are both reversed in point estimate ($\eta$ $-$ $m=0.5$ CI [$-0.115$, +0.004]). E4.8: $\varepsilon$ magnitudes 5--8$\times$ below the registered 0.0015 / 0.0031 at $m=0.2$ / $0.5$ (the cache's within-prompt reward spread is about half the pilot's); its falsifier, the entropy identity $\varepsilon$ = H(twin) $-$ H(mixture), holds to solver precision \\
+\end{xltabular}
+}
+
+\paragraph{What E4 shows.} The part of the theory that concerns \emph{what} is learned holds: the twin cannot be told from its mixture, and the learned sentiment tilt is an affine function of the label-only Borda tilt with one shared slope (E4.12), which is what Theorem A predicts once the policy learns a fixed, label-independent map of its target. The part that concerns \emph{damage} fails. The registered direction law is an equal-KL quantity (\S{}3.3), but one epoch does not hold KL fixed: the cells' KL ratios span 0.62--1.35, ordered by the target's size as the fixed-step law predicts (E4.13(b)). One reading, formed after the results and not tested here: for $m\ge0.5$ a tilted minority lengthens the Borda target, the policy moves further, and the extra distance offsets the turn, so $r^*$ gain matches the baseline's; symmetric disagreement (K = 3) and flip noise shorten the target, the policy moves less and gains less $r^*$ ($\eta$: 24\%, CI excludes zero; K = 3: 16\%, CI includes zero). Across seven cells relative $r^*$-loss falls with the KL ratio (Spearman $-0.89$, post hoc). $\varepsilon$'s positive rank correlation with loss (+0.49 over the six E4.10 cells) runs through the same cells: K = 3 and $\eta$ have the largest $\varepsilon$ \emph{and} the shortest targets, while the $\varepsilon$ = 0 cells (twin, $m=1$) lose nothing. The registered fixed-step law does not capture the offset: it predicts $r^*$-losses of 0.06--0.12 for the tilted cells, gets the KL order right but overshoots every ratio, and on $r^*$-loss does no better than predicting no loss anywhere. Two further readouts promised in amendment 2026-12-04i: scored on gain per $\sqrt{\mathrm{KL}}$ instead of gain, the direction law's MAE falls from 0.149 to 0.082, level with the fixed-step law (0.078); a two-parameter projection model identified on the baseline and $m=1$ predicts the other cells' tilts within 0.021 but their $r^*$-loss no better (MAE 0.072). At this scale (300 prompts $\times$ 3 seeds; the paired, seed-clustered bootstrap SE of a cell's relative $r^*$-loss is about 0.10--0.15), $r^*$-loss differences between the tilted cells cannot be resolved. In the testbed, where the deficit does predict loss, policies are compared at the same distance from the reference; the LLM result says that distance, not direction, is what one epoch of DPO on different labels changes first.
+
+\paragraph{Gradient diagnostic (L1).} At the trained baseline checkpoint we compute full-batch gradients with soft labels $P_{\rm mix}$ and $P_{\rm twin}$ ($m=0.5$) over all six pairs, for several losses, and report the Table 2 ratio with $\chi$ and $\mathbb E[d^2]$. This tests Theorem A without the subsampling caveat.
+
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Gradient diagnostic at the LLM baseline checkpoint.}\label{tab:9}
+\begin{tabularx}{\linewidth}{P{2.4cm}P{4.2cm}Y}
+\toprule
+loss & predicted relative difference & observed \\
+\midrule
+logistic (DPO) & below 1e-5 (float32 noise) & 2.6e-9 ($m=0.5$), 2.2e-9 ($m=0.8$): holds \\\addlinespace[3pt]
+exponential & $\chi\,\mathbb E[d^2]/6$ within 2$\times$; 1e-4 to 4e-3 & 1.6e-3 / 1.0e-3: inside the registered range, but 5.0$\times$ / 5.5$\times$ the (A.1) value (3.3e-4 / 1.8e-4), so the heuristic's ``within 2$\times$'' misses; its $\chi$-scaling holds ($m=0.8$ : $m=0.5$ = 0.62 against 0.57) \\\addlinespace[3pt]
+savage / sigmoid & half the exponential's & sigmoid 7.9e-4 / 4.9e-4, 0.48$\times$ the exponential in both cells: holds. Hinge 8.8e-6 / 5.5e-6. L3 (blind while every margin is below 1) is not tested cleanly: 0.17 \% of margins exceed 1, and the difference, 3,000$\times$ the logistic's and 180$\times$ below the exponential's, is consistent with those few straddling triangles \\\addlinespace[3pt]
+measured inputs & --- & $\chi$ = 0.035 ($m=0.5$), 0.020 ($m=0.8$); rms margin 0.24, $\mathbb E[d^2]=0.056$; 100 prompts, all 6 pairs, seed-0 baseline adapter \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+No trained exponential-loss cell is planned: its predicted mixture-minus-twin difference ($\le$ 0.5 points) is below the design's $\pm 3$-point resolution.
+
+\paragraph{Length cells (methods).} These validate the harness. With one length-biased annotator the optimum is $h_i=sa_i+\gamma L_i+c_x$ (\citeauthor{rafailov2023}), so the \emph{implied $\gamma$}, $s\cdot\mathrm{coef}_{\rm len}/\mathrm{coef}_{r^*}$ in a within-prompt regression of the implicit reward, equals $\gamma$. The registered Gaussian law for the fraction of labels favouring the longer response (E3.1) was falsified on the pilot cache and again on the full cache. On the full cache 39\% of responses stop at the 256-token cap and 36\% of within-prompt pairs tie in length ($\pi_0=0.36$); a tied pair's label carries no length information, so $P(\text{longer})\le 1-\pi_0/2=0.82$ at any $\gamma$, and the Gaussian law over-predicts by up to 0.20. A tie-aware law with no fitted parameter (registered after the pilot, E3.1$'$),
+\[
+P(\text{longer})=\frac{\pi_0}{2}+(1-\pi_0)\,\mathbb E_{\rm untied}\,\Phi\!\Big(\frac{|\Delta L|\,(\gamma+s\rho\sigma_a/\sigma_L)}{\sqrt{8/\pi+s^2\sigma_a^2(1-\rho^2)}}\Big),
+\]
+fits the pilot within 0.007 and the full cache within 0.012 at every $\gamma$ from 0 to 0.3 (within the registered 0.01 at 7 of 10 levels; misses of 0.011--0.012 at $\gamma$ $\le$ 0.01; not falsified, which needed 0.02). Ties cluster by prompt: given one truncated response, another response to the same prompt is truncated with probability 0.79, so $\pi_0$ is a property of the prompt mix. It did not transfer from the 150-prompt pilot (0.29; registered E3.7, 0.29 $\pm 0.04$, falsified); the SD of $\pi_0$ over 150-prompt subsets is 0.033, so the registered band was too narrow. Before any length run the grid became $\gamma$ $\in$ \{0.02, 0.1, 0.3\} $\times$ 3 seeds (full-cache $P(\text{longer})$ 0.61 / 0.72 / 0.77): 0.1 and 0.3 are kept for H1, and 0.02 adds a point below saturation.
+
+
+{\footnotesize
+\begin{xltabular}{\linewidth}{P{1.6cm}YYY}
+\caption{Length cells.}\label{tab:10} \\
+\toprule
+$\gamma$ & $P(\text{longer})$ of labels, tie-aware law / measured (full cache) & trained mean length & implied $\gamma$ \\
+\midrule
+\endfirsthead
+\toprule
+$\gamma$ & $P(\text{longer})$ of labels, tie-aware law / measured (full cache) & trained mean length & implied $\gamma$ \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+0 & 0.529 / 0.518 & 150.9 (seeds 151.9 / 151.8 / 149.1; reference 149.6) & intercept 0.037 (seeds 0.033 / 0.034 / 0.043); E3.3, not pass/fail \\\addlinespace[3pt]
+0.02 & 0.614 / 0.606 & 181.9, +30.9 (smallest of three, as predicted) & 0.36 (seeds 0.37 / 0.28 / 0.44), baseline-subtracted 0.33 against 0.017--0.023: \textbf{E3.2 falsified} \\\addlinespace[3pt]
+0.1 & 0.713 / 0.715 & 213.2, +62.2 & $-1.08$ (seeds $-1.23$ / $-0.67$ / $-1.35$): coef$_{r^*}$ turns negative, so implied $\gamma$ is not identified \\\addlinespace[3pt]
+0.3 & 0.763 / 0.768 & 218.5, +67.5 & $-0.43$ (seeds $-0.46$ / $-0.29$ / $-0.55$): as $\gamma$ = 0.1 \\\addlinespace[3pt]
+ties & $\pi_0$ = 0.364 (E3.7, 0.29 $\pm 0.04$: falsified) & --- & --- \\\addlinespace[3pt]
+E3.1 / E3.1$'$ & Gaussian law max error 0.20 (falsified); tie-aware max error 0.012: E3.1$'$ missed at the 3 levels $\gamma$ $\le$ 0.01 (by $\le$ 0.002 beyond $\pm 0.01$), met at the other 7; not falsified (\textgreater{} 0.02). E3.5's grid is superseded by T3.4 & --- & --- \\\addlinespace[3pt]
+trained length & --- & gain ratio $\gamma$ = 0.3 / 0.1 = 1.09 (predicted \textless{} 1.6): \textbf{E3.8 met}; order of gains 30.9 \textless{} 62.2 \textless{} 67.5 follows the label shift & increment 0.1$\to$0.3 over 0$\to$0.1 = 0.09 (predicted \textless{} 0.25): \textbf{E3.6 met} \\\addlinespace[3pt]
+H1 & --- & \textbf{confirmed}: length ratio at $\gamma$ = 0.3 is 1.42 / 1.47 / 1.45 (\textgreater{} 1.25 in all seeds); KL ratio 9.0, CI [7.4, 11.1]; all-levels reading 6 of 9 comparisons \textgreater{} 1.25 (the three at $\gamma$ = 0.02 are 1.18--1.23) & --- \\
+\end{xltabular}
+}
+
+The theory makes no prediction for H1's +25\% threshold; E3.4 ($\gamma$ = 0.2 vs 0.3) is untested on this grid. Implied $\gamma$ (E3.2) fails for a mechanical reason: once length dominates the labels, the implicit reward's within-prompt coefficient on $r^*$ collapses (0.035 at $\gamma$ = 0.02, against 0.082 at baseline) and then changes sign, so the ratio $s\cdot\mathrm{coef}_{\rm len}/\mathrm{coef}_{r^*}$ is ill-conditioned. Its numerator, coef$_{\rm len}$, rises from 0.0015 at baseline to 0.006 and 0.013, saturating like the trained length.
+
+\paragraph{Is length harmful? (post hoc).} Win-rate against $r^*$ is \emph{higher} at every $\gamma$ than at baseline (0.605 against 0.642 / 0.689 / 0.657), because the $r^*$ model itself prefers longer answers: within prompts, on the cache's reference samples, $z(r^*)$ rises 0.004 per token (and falls 0.37 when the answer is cut off at 256 tokens). Net of that preference, length contamination costs nothing measurable. We use two estimators, not registered and chosen before computing them. The first subtracts the reward model's length slope from each prompt's $r^*$ change: the $r^*$ gain over the baseline drops from +0.10 / +0.24 / +0.20 z (raw, CIs above 0) to +0.03 / +0.09 / +0.03 (only $\gamma$ = 0.1's CI, [+0.01, +0.17], excludes 0). The second compares only prompts on which both the $\gamma$ policy and the baseline hit the 256-token cap (103--115 per seed), where length is equal: +0.05 / +0.02 / +0.00 z, every CI containing 0 (\texttt{h1\_length\_controlled.py}). So the length the policy absorbs (H1) comes at no measurable cost in content, and by the first estimator 64--84\% of the apparent quality gain is length. This is separate from H1's registered calibration, implied $\gamma$ = $\gamma$ (E3.2), which failed.
+
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{AuxDPO cells.}\label{tab:11}
+\begin{tabularx}{\linewidth}{P{3.4cm}P{4cm}Y}
+\toprule
+cell & prediction & observed \\
+\midrule
+AuxDPO, full capacity, mixture $m=0.5$ & same tilt as DPO ($\pm 0.03$); recovers 0 of the mixture gap & tilt 0.4827 against DPO's 0.4834 ($\Delta$ $-0.0007$): \textbf{E5.1 holds}. Win-rate AuxDPO $-$ DPO $-0.2$ points, CI [$-3.8$, +3.3]. Recovery is undefined: DPO shows no mixture gap, so H3's mixture clause is ``cell invalid'' \\\addlinespace[3pt]
+DPO vs AuxDPO, rank-2 LoRA on q/v, BT labels & recovery of the gap to full capacity under 5\%, possibly negative; cell invalid if rank 2 shows no gap & gap 10.3 points, CI [4.5, 16.1] (valid). Recovery 0.0 in every seed (pooled CI [$-0.29$, +0.24]); AuxDPO and DPO reach identical win-rates seed by seed (0.508 / 0.497 / 0.500): \textbf{E5.2 holds; H3 is refuted by this clause} (registered: \textless{} 20\% refutes) \\\addlinespace[3pt]
+AuxDPO, full capacity, BT labels & no gain; KL to reference no larger than DPO's & win-rate change 0.0 points, CI [$-3.5$, +3.6]; KL 1.337 against 1.340: \textbf{E5.3 holds} (the ``visibly smaller'' clause needs a small sketch norm; it is 324) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Caveats on E5.} Two facts limit what Table 11 says about AuxDPO. First, the restricted policy barely trains: its KL to the reference is 0.03--0.05 and its win-rate against the reference 0.50, so the ``policy-class gap'' is mostly underfitting at this learning rate, not a limit of the class. Second, with the paper's constants AuxDPO's offsets do not act. The null-space penalty is about 120$\times$ the DPO loss at full capacity and 12$\times$ restricted (median reference-gradient norm 324 and 92; final total loss 85--108 and 8--9, against 0.69), and $|\delta|$ is 0.045 on average in every one of the nine AuxDPO runs, whatever the labels. A simulation of the offset optimiser alone (\texttt{check\_auxdpo\_offsets.py}) reproduces this: each offset is updated in about 1.5 pairs per epoch, Adam's momentum then moves it a fixed distance in the penalty's direction, and the offsets agree with the labels' direction on 53\% of pairs, chance level. So E5 shows that AuxDPO \emph{as specified} is DPO here; it does not show what working offsets would do. An exploratory follow-up (E5b, amendment 2026-12-21, predictions registered before running) divides $\lambda_{\rm null}$ by the median $\|g\|^2$ and raises the offset learning rate to 5e-2, at which the simulation puts label agreement at 94\% and $|\delta_w-\delta_l|$ at 0.65 on the logit. With working offsets AuxDPO still recovers nothing, as Theorem A's catalogue and E5.2 predict. E5b (8 runs; predictions registered before any run; exploratory, outside H3) gives the following. \emph{Offsets now follow the labels:} they agree with the label direction on 95\% of pairs in every run (0.947--0.951; E5b.1 met), with $|\delta_w-\delta_l|$ 0.13 at offset lr 5e-3 (arm S) and 0.88--0.89 at 5e-2 (arm SL), and the penalty no longer dominates (final total loss 0.66--0.91). \emph{Restricted capacity:} arm SL recovers 1.6\% of the gap (seeds 6.9 / $-3.1$ / 1.6\%; CI [$-36$\%, +29\%]); win-rate against restricted DPO +0.2 points, CI [$-2.4$, +2.9] (E5b.2 met). \emph{Full capacity, BT labels:} the offsets absorb part of the label signal, as E5.3's theory says they should: KL to the reference falls to 0.88 / 0.87 / 0.91 of the seed-paired baseline's, all three seeds below (E5b.3's KL clause met), with no detectable change in win-rate, +0.8 points, CI [$-2.7$, +4.8]; the registered no-gain clause (CI upper end $\le$ +3 points) is missed because the CI is too wide, and the prediction is not falsified. \emph{Arm S} is inert, as predicted: restricted win-rate +1.0 point against DPO (seed 0) and full-capacity KL ratio 0.99 (E5b.4 met). So the E5 null is not an artefact of inert offsets: once they work, AuxDPO moves the full-capacity policy about 10\% less far for the same win-rate and still cannot recover what a rank-2 class cannot express.
+
+\section{Related work}
+
+\paragraph{Borda and BT.} Win counts are sufficient for the BT likelihood, and BT is the maximum-entropy model given the scores (\citealp{buhlmann1963}; \citealp{joe1988}; \citealp[\S2.4, \S3.1]{hamilton2023}); \citet{huber1963} notes that row sums are not sufficient outside the BT form. \citet[Thm 3.1]{siththaranjan2024} show that BTL preference learning orders alternatives by Borda count; \citet[Thm 2.3, 4.2]{procaccia2025} give cardinal versions, weighted by alternative; \citet[Prop.~4.2 and the remark after it]{shirali2025} state it for DPO and IPO, and note (\S{}4.3) that the target depends on the pair-sampling distribution; \citet[\S3.1]{golz2025} use it. All argue at an unrestricted optimum. \citet[Prop.~2.4, 2.8]{holliday2026} relate DPO's optimum to Borda scores as a probabilistic voting rule. Writing the identity at every $\theta$ for any class (Corollary 1) is immediate; we claim only its consequence and the twin control for DPO on an LLM, of which \citet{pukdee2026} give the reward-model analogue.
+
+\paragraph{Loss families.} \citet[Eqs.~8 and 17]{azar2023} show the squared loss optimises total preferences, the weighted Borda score. \citet{tang2024} pose GPO without assuming BT labels; their Taylor analysis implies Borda-sufficiency to second order. \citet{jiang2011} give the gradient/cyclic flow decomposition that Theorem A uses. \citet[Table~1]{an2026} call logistic, exponential and hinge losses ``Borda-like'' without a condition on the loss. We did not find the characterisation for non-likelihood surrogates and arbitrary classes, the cycle condition or the cubic-order statement; \citet[Thm 16]{rajkumar2014} show that BTL maximum likelihood recovers the Borda-optimal ranking under a low-noise condition, an ordinal statement for unrestricted scores.
+
+\paragraph{DPO under non-BT labels.} \citet{wills2026} define a triangle-curl of the preference log-odds that vanishes iff preferences are BT (Thm 7) and, when scores and preferences are bounded away from 0 and 1, bound the excess logistic risk below by it, for any score class (Thm 9) and for ReLU DPO policies (Thm 11); Thm 12 adds finite-sample upper bounds. Corollary 1 adds that this floor is constant in $\theta$. \citet[SHPO]{liu2026shpo} note that DPO's pairwise score is a gradient flow and cannot represent the curl component. \citet[\S5.2]{dumoulin2023} and \citet[\S7.3]{shirali2025} already train on synthetic annotator mixtures. \citet{chowdhury2024} treat flip noise; \citet{chidambaram2024} show binary comparisons do not identify latent user types.
+
+\paragraph{Learning dynamics under noisy labels.} That symmetric label noise scales the expected signal by $1-2\eta$ is classical \citep[Eq.~2 and App.~C]{vanrooyen2015} and underlies robust DPO's correction \citep{chowdhury2024}. \citet[Thm 3.3]{im2025} analyse finite-step training of GPO-family losses under label flips for a last-layer model on fixed features, with sample complexity growing as $1/(1-2\varepsilon)^2$. \citet[Prop.~1; DPO form Eq.~7]{ren2024} give the one-step empirical-NTK form of DPO's change in log-probabilities, and \citet[Thm 4.1]{im2024} relate how fast alignment proceeds to how distinguishable the preferences are. \citet{xu2026} report that label noise bounds DPO's margins. Section 3.5 combines the one-step kernel picture with Theorem A to give label-only, fixed-budget predictions across kinds of misspecification. We claim only that combination and the lengthen/shorten contrast, not a new dynamics result.
+
+\paragraph{Policy class and length.} \citet[Prop.~1, 3, 9]{gopalan2025} show DPO's projection can reverse preferences and AuxDPO recovers the in-class RLHF optimum; \citet[Prop.~3]{shi2025} compare RLHF and DPO in class. \citet[\S4.6]{park2024} regress the implicit reward on length; \citet{singhal2023}, \citet{dubois2024}, \citet{huang2024}, SimPO \citep{meng2024}, LD-DPO \citep{liu2024lddpo} and SamPO \citep{lu2024} study length bias, so the implied-$\gamma$ intercept need not be zero.
+
+\section{Limitations}
+
+\begin{itemize}
+\item The registered LLM design is complete (46 runs), but small: one 0.5B model, 300 evaluation prompts, three seeds, one epoch. A cell's relative $r^*$-loss has a paired, seed-clustered bootstrap SE of about 0.10--0.15, larger than most predicted differences between tilted cells, so E4's $r^*$-loss comparisons are mostly unresolved rather than null. The KL and tilt readouts are much less noisy and carry the positive results.
+\item The direction law (\S{}3.3) was registered as a statement about $r^*$-loss after one epoch and is falsified there. We have not tested it at matched KL in the LLM (for example by early stopping each cell at the baseline's KL), which is where the testbed says it holds.
+\item The length-controlled reading of H1 and the E4 interpretation in ``What E4 shows'' were formed after the results; only E4.13 was registered for the fixed-budget reading.
+\item E5's restricted cell barely trains (KL 0.03--0.05), so H3's refutation rests on a gap that is mostly underfitting; and AuxDPO's offsets are inert with the paper's constants in this setting. E5b, which changes two constants, is exploratory, and its full-capacity KL reduction (about 10\%) rests on three seeds. E5.4 (AuxDPO beats DPO only under imbalanced, reward-correlated coverage) is tested in the tabular testbed only (\S{}4).
+\item Theorem A and Corollary 1 are population statements with label-independent, symmetric pair weights; on-policy pair selection, label-dependent filtering and majority-vote aggregation break them. Trained twin cells test the identity only in expectation over the 3-of-6 subsample, under which 80\% of prompts' covered graphs are trees.
+\item A-analytic needs a class that moves two margins of one covered triangle independently; for LoRA this is assumed, not checked.
+\item The fixed-step law's isotropic kernel is a placeholder: it orders the KL ratios correctly but overshoots each one by 0.01--0.17. Neither law models how easily LoRA learns sentiment relative to $r^*$; empirically the learned tilt is 0.13 + 0.75 $\times$ the Borda tilt (E4.12), so weakly tilted cells sit above their Borda tilts and strongly tilted ones below.
+\item The power simulation behind E4.10 assumed per-cell noise SE up to 0.08 and losses that follow the predicted deficits; the measured losses did not, so its 0.99 is moot. A null twin difference counts as equivalence only under the TOST margins: tilt is equivalent; $r^*$-delta is inconclusive (CI just wider than its $\pm 0.05$ margin), and so is win-rate (CI about $\pm 4$ points, twice its $\pm 2$ margin).
+\item Where $\varepsilon$ is visible (nonlinear $g$), its measured effect is under one win-rate point, and we prove no sign.
+\item 39\% of cached responses are cut off at 256 tokens, so more than a third of responses are scored by the reward model on truncated text. The cap also bounds how length-driven labels can be and the headroom for H1's +25\% threshold.
+\item Proposition 2 assumes probit and Gaussian attributes and is checked only in a Gaussian testbed. The AuxDPO results use hand-built feature restrictions.
+\item One model, one reward model, one second axis, synthetic annotators. The testbed is Gaussian; it matches the cache's second moments only.
+\item Theorem, section and equation numbers of cited papers were checked against the full texts on 2026-12-22; the two 1963 papers only from their first pages and \citeauthor{hamilton2023}'s reproduction. A literature search of arXiv and the web (Semantic Scholar's API was unavailable) found no prior statement of Theorem A or Corollary 1; \citet{pukdee2026} anticipate the twin construction for BT reward learning, and our claim for the twin is limited to DPO on an LLM, every $\theta$ and any class, and the contrast across losses.
+\end{itemize}
+
+\renewcommand{\bibpreamble}{Every entry was checked against the paper on 2026-12-22.\par\medskip}
+\nocite{*}
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\section{Proof of Theorem A}
+
+\paragraph{Setting.} $L_f(\theta;P)=\sum_x\mu(x)\sum_{i<j}w_{ij}[P_{ij}f(d_{ij})+P_{ji}f(-d_{ij})]$ with $f$ continuous, $w_{ij}=w_{ji}\ge0$ independent of the label, $d_{ij}=h_\theta(x,i)-h_\theta(x,j)$, $g(x)=f(x)-f(-x)$, $\bar f(x)=[f(x)+f(-x)]/2$, $b_i=\sum_jw_{ij}P_{ij}$, $W_i=\sum_jw_{ij}$. Let $\mathcal D$ be the set of margins attained over all $\theta$, $x$ and pairs with $w_{ij}>0$.
+
+\begin{proof}[\textbf{(i) Decomposition}]
+For any $P\in[0,1]$ and $d$, $Pf(d)+(1-P)f(-d)=\bar f(d)+(P-\tfrac12)\,g(d)$. Summing over pairs and prompts, labels enter only $\sum_x\mu\sum_{i<j}w_{ij}(P_{ij}-\tfrac12)g(d_{ij})$.
+\end{proof}
+
+\begin{proof}[\textbf{(ii) Sufficiency}]
+Suppose $g(x)=-cx$ on $\mathcal D$. Since $P_{ji}-\tfrac12=-(P_{ij}-\tfrac12)$ and $w$ is symmetric,
+\[
+\sum_{i<j}w_{ij}(P_{ij}-\tfrac12)(h_i-h_j)=\sum_ih_i\sum_{j\ne i}w_{ij}(P_{ij}-\tfrac12)=\sum_ih_i\,(b_i-W_i/2).
+\]
+Hence $L_f(\theta;P)=\Phi(\theta)-c\sum_x\mu(x)\sum_ih_\theta(x,i)[b_i(x)-W_i(x)/2]$ with $\Phi(\theta)=\sum_x\mu\sum_{i<j}w_{ij}\bar f(d_{ij})$. No property of $\theta\mapsto h_\theta$ was used.
+\end{proof}
+
+\begin{proof}[\textbf{(iii) Triangle lemma}]
+Let $x_0$ have $\mu(x_0)>0$ and responses 1, 2, 3 with $w_{12},w_{23},w_{13}>0$. Take $P$ interior and $t$ small. Define $D$ on $x_0$ by $w_{12}D_{12}=t$, $w_{23}D_{23}=t$, $w_{13}D_{13}=-t$, with $D_{ji}=-D_{ij}$ and $D=0$ elsewhere, and set $P'=P-D$. This is a flow of size $t$ round $1\to2\to3\to1$ with zero divergence at each node, so $P$ and $P'$ have equal weighted Borda vectors. By (i),
+\[
+L_f(\theta;P)-L_f(\theta;P')=\mu(x_0)\,t\,[g(a)+g(b)-g(a+b)],\qquad (a,b)=(d_{12}(\theta),d_{23}(\theta)),
+\]
+since $d_{13}=d_{12}+d_{23}$. So Borda-sufficiency implies that $g(a)+g(b)-g(a+b)$ is constant on the attained set $\mathcal A$ of $(a,b)$. If $(0,0)\in\mathcal A$ the constant is $g(0)=0$.
+\end{proof}
+
+\begin{proof}[\textbf{(iv) Forests}]
+If $P,P'$ have equal weighted Borda vectors, $u_{ij}=w_{ij}(P_{ij}-P'_{ij})$ is an antisymmetric flow with zero divergence at every node. On a forest, a leaf $i$ with single neighbour $j$ forces $u_{ij}=0$; remove the edge and repeat. So $P=P'$ on every covered pair and every loss is Borda-sufficient.
+\end{proof}
+
+\begin{proof}[\textbf{A-universal}]
+\emph{If}: (ii). \emph{Only if}: the free-logit class on one covered triangle attains every $(a,b)\in\mathbb R^2$ and $(0,0)$, so by (iii) $g(a+b)=g(a)+g(b)$ on $\mathbb R^2$. For fixed $x$, induction gives $g(kx)=kg(x)$ for integers $k$, hence $g(qx)=qg(x)$ for rationals $q$, and continuity gives $g(x)=x\,g(1)$.
+\end{proof}
+
+\begin{proof}[\textbf{A-class}]
+\emph{Only if}: (iii) on triangles; the same construction with a flow of size $t$ round any covered cycle $C$ gives $\mu t\sum_{e\in C}\pm g(d_e)$, which must be constant in $\theta$ (interior $P$ makes $P'$ valid for small $t$). \emph{If}: for equal Borda vectors, $u=w(P-P')$ is divergence-free on the covered graph, hence a combination $\sum_C t_C\,\mathbf 1_C$ of cycle flows from a cycle basis, with coefficients that depend on $P,P'$ but not on $\theta$. Then $L_f(\theta;P)-L_f(\theta;P')=\sum_x\mu\sum_C t_C\sum_{e\in C}\pm g(d_e(\theta))$, a sum of $\theta$-constant terms.
+\end{proof}
+
+\begin{proof}[\textbf{A-analytic}]
+Let $g$ be $C^1$ and let $\mathcal A$ contain an open box $U=A\times B$ on one covered triangle. By (iii), $\phi(a,b)=g(a)+g(b)-g(a+b)$ is constant on $U$. Differentiating, $g'(a)=g'(a+b)$ and $g'(b)=g'(a+b)$ on $U$, so $g'(a)=g'(b)$ for all $a\in A$, $b\in B$, and $g'$ is constant on $A$. If $f$ is real-analytic, so are $g$ and $g'$; a real-analytic function constant on an interval is constant on $\mathbb R$, so $g$ is affine and, being odd, linear. If $\theta\mapsto h_\theta$ is $C^1$, a rank-2 Jacobian of $\theta\mapsto(d_{12},d_{23})$ at one $\theta$ gives such a box by the open mapping property of submersions.
+\end{proof}
+
+\begin{proof}[\textbf{Hinge}]
+For $f(x)=\max(0,\delta-x)$, $g(x)=-2x$ on $|x|\le\delta$ and $g(x)=-(\delta+|x|)\,\mathrm{sign}\,x$ outside. For $a,b>\delta$, $g(a)+g(b)-g(a+b)=-(2\delta+a+b)+(\delta+a+b)=-\delta$, a constant, as is 0 on $|a|,|b|,|a+b|\le\delta$. In general, with $|a|,|b|,|a+b|>\delta$, $g(a)+g(b)-g(a+b)=\delta[\mathrm{sgn}(a+b)-\mathrm{sgn}\,a-\mathrm{sgn}\,b]$, which is $\mp\delta$ and depends only on the ordering of the three responses. So the cycle condition holds on any connected set of attained margins on which no margin crosses $\pm\delta$: inside the kink $\phi$ = 0, and outside it $\phi$ is fixed by the signs. It can fail only where attained margins straddle $\pm\delta$ or a triangle's ordering changes.
+\end{proof}
+
+\paragraph{Remarks.} 
+
+\begin{enumerate}
+\item \emph{Mixture versus twin with mismatched weights.} Let $Q$ be the projection of $P$ with weights $v$. For training weights $w$ and the logistic loss,
+\[
+L(\theta;P)-L(\theta;Q)=\text{const}-\sum_x\mu\sum_{i<j}(w_{ij}-c_xv_{ij})(P_{ij}-Q_{ij})\,d_{ij}(\theta)
+\]
+for any constants $c_x$, because $\sum_{i<j}v_{ij}(P_{ij}-Q_{ij})d_{ij}=0$. For a fixed $P$ this vanishes for all $\theta$ and all classes iff $\sum_j w_{ij}(P_{ij}-Q_{ij})=0$ at every response $i$ (by the free-logit class), which $w\propto v$ guarantees. It vanishes for every $P$ iff $w\propto v$ per prompt: for interior $P=\sigma(r_i-r_j)+e$ with $e$ a small $v$-weighted cycle flow, $Q=\sigma(r_i-r_j)$, so $P-Q=e$ ranges over a neighbourhood in the $v$-cycle space, and an edge-wise rescaling $w/v$ maps every triangle cycle to a cycle only if it is constant on the triangle; on the complete graph the triangles share edges, so $w/v$ is constant.
+\item \emph{$\varepsilon$ as an entropy gap.} $\mathrm{KL}(P\|Q)-[H(Q)-H(P)]=-(P-Q)(r_i-r_j)$. Summing with weights $v$ gives $-\sum_ir_i\sum_jv_{ij}(P_{ij}-Q_{ij})=0$, so $\sum v_{ij}\mathrm{KL}(P_{ij}\|Q_{ij})=\sum v_{ij}[H(Q_{ij})-H(P_{ij})]$.
+\item \emph{Subsampling.} Drawing $n$ of $M$ pairs uniformly, with common random numbers for the two arms, the label-dependent score difference $G(P)-G(Q)$ has mean $(n/M)\sum_cD_cg_c=0$ and covariance $(n/M)\sum_c|D_c|(1-|D_c|)g_cg_c^\top+\frac{n(M-n)}{M(M-1)}\sum_cD_c^2g_cg_c^\top$, where $g_c=\nabla_\theta d_c$ and $D_c=P_c-Q_c$. For $n=3$, $M=6$ the factors are 1/2 and 0.3. By Pinsker the trace of the second term is at most $0.9\,\varepsilon\max_c\|g_c\|^2$.
+\end{enumerate}
+
+\end{document}

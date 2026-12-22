@@ -1,0 +1,249 @@
+\begin{thebibliography}{41}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[An et~al.(2026)An, Nakshbandi, and Du]{an2026}
+An, Nakshbandi, and Du.
+\newblock {Differential Voting}.
+\newblock arXiv:2601.18824, 2026.
+
+\bibitem[Azar et~al.(2023)]{azar2023}
+Azar et~al.
+\newblock {A General Theoretical Paradigm to Understand Learning from Human
+  Preferences (IPO)}.
+\newblock arXiv:2310.12036, 2023.
+
+\bibitem[B{\"u}hlmann and Huber(1963)]{buhlmann1963}
+B{\"u}hlmann and Huber.
+\newblock {Pairwise comparison and ranking in tournaments}.
+\newblock \emph{Ann. Math. Statist.}, 34\penalty0 (2):\penalty0 501--510, 1963.
+
+\bibitem[Chidambaram et~al.(2024)Chidambaram, Seetharaman, and
+  Syrgkanis]{chidambaram2024}
+Chidambaram, Seetharaman, and Syrgkanis.
+\newblock {Direct Preference Optimization With Unobserved Preference
+  Heterogeneity: The Necessity of Ternary Preferences}.
+\newblock arXiv:2405.15065, 2024.
+\newblock (v2 2025).
+
+\bibitem[Chowdhury et~al.(2024)Chowdhury, Kini, and Natarajan]{chowdhury2024}
+Chowdhury, Kini, and Natarajan.
+\newblock {Provably Robust DPO}.
+\newblock arXiv:2403.00409, 2024.
+
+\bibitem[Dubois et~al.(2024)Dubois, Galambosi, Liang, and
+  Hashimoto]{dubois2024}
+Dubois, Galambosi, Liang, and Hashimoto.
+\newblock {Length-Controlled AlpacaEval}.
+\newblock arXiv:2404.04475, 2024.
+
+\bibitem[Duchi et~al.(2013)Duchi, Mackey, and Jordan]{duchi2013}
+Duchi, Mackey, and Jordan.
+\newblock {The asymptotics of ranking algorithms}.
+\newblock \emph{Ann. Statist.}, 41\penalty0 (5):\penalty0 2292--2323, 2013.
+\newblock arXiv:1204.1688.
+
+\bibitem[Dumoulin et~al.(2023)Dumoulin, Johnson, Castro, Larochelle, and
+  Dauphin]{dumoulin2023}
+Dumoulin, Johnson, Castro, Larochelle, and Dauphin.
+\newblock {A density estimation perspective on learning from pairwise human
+  preferences}.
+\newblock arXiv:2311.14115, 2023.
+
+\bibitem[Ge et~al.(2024)]{ge2024}
+Ge et~al.
+\newblock {Axioms for AI Alignment from Human Feedback}.
+\newblock arXiv:2405.14758, 2024.
+
+\bibitem[G{\"o}lz et~al.(2025)G{\"o}lz, Haghtalab, and Yang]{golz2025}
+G{\"o}lz, Haghtalab, and Yang.
+\newblock {Distortion of AI Alignment}.
+\newblock arXiv:2505.23749, 2025.
+
+\bibitem[Gopalan et~al.(2025)Gopalan, {Ray Chowdhury}, and
+  Banerjee]{gopalan2025}
+Gopalan, {Ray Chowdhury}, and Banerjee.
+\newblock {Why DPO is a Misspecified Estimator and How to Fix It}.
+\newblock arXiv:2510.20413, 2025.
+
+\bibitem[Hamilton et~al.(2023)Hamilton, Tawn, and Firth]{hamilton2023}
+Hamilton, Tawn, and Firth.
+\newblock {The many routes to the ubiquitous Bradley--Terry model}.
+\newblock arXiv:2312.13619, 2023.
+
+\bibitem[Holliday et~al.(2026)Holliday, Lesnikowski, and
+  Maura-Rivero]{holliday2026}
+Holliday, Lesnikowski, and Maura-Rivero.
+\newblock {An Axiomatic Analysis of DPO and NLHF as Reference-Dependent
+  Probabilistic Voting Rules}.
+\newblock In \emph{NeurIPS}, 2026.
+\newblock arXiv:2611.39371.
+
+\bibitem[Huang et~al.(2024)]{huang2024}
+Huang et~al.
+\newblock {Post-hoc Reward Calibration: A Case Study on Length Bias}.
+\newblock arXiv:2409.17407, 2024.
+
+\bibitem[Huber(1963)]{huber1963}
+Huber.
+\newblock {Pairwise comparison and ranking: optimum properties of the row sum
+  procedure}.
+\newblock \emph{Ann. Math. Statist.}, 34\penalty0 (2):\penalty0 511--520, 1963.
+
+\bibitem[Im and Li(2024)]{im2024}
+Im and Li.
+\newblock {Understanding the Learning Dynamics of Alignment with Human
+  Feedback}.
+\newblock arXiv:2403.18742, 2024.
+
+\bibitem[Im and Li(2025)]{im2025}
+Im and Li.
+\newblock {How Well Can Preference Optimization Generalize Under Noisy
+  Feedback?}
+\newblock arXiv:2510.01458, 2025.
+
+\bibitem[Jiang et~al.(2011)Jiang, Lim, Yao, and Ye]{jiang2011}
+Jiang, Lim, Yao, and Ye.
+\newblock {Statistical ranking and combinatorial Hodge theory}.
+\newblock \emph{Math. Program.}, 127\penalty0 (1):\penalty0 203--244, 2011.
+\newblock arXiv:0811.1067.
+
+\bibitem[Joe(1988)]{joe1988}
+Joe.
+\newblock {Majorization, entropy and paired comparisons}.
+\newblock \emph{Ann. Statist.}, 16:\penalty0 915--925, 1988.
+
+\bibitem[Liang et~al.(2024)]{liang2024}
+Liang et~al.
+\newblock {ROPO}.
+\newblock arXiv:2404.04102, 2024.
+
+\bibitem[Liu et~al.(2024)Liu, Bai, Han, Weng, Xu, Cao, Wang, and
+  Cai]{liu2024lddpo}
+Liu, Bai, Han, Weng, Xu, Cao, Wang, and Cai.
+\newblock {Length Desensitization in Direct Preference Optimization (LD-DPO)}.
+\newblock arXiv:2409.06411, 2024.
+
+\bibitem[Liu et~al.(2026)Liu, Ma, Xing, and Yu]{liu2026shpo}
+Liu, Ma, Xing, and Yu.
+\newblock {Sparse Hodge Preference Optimization: Fine-Tuning Language Models
+  toward Alignment beyond Transitive Preferences (SHPO)}.
+\newblock arXiv:2611.30135, 2026.
+
+\bibitem[Lu et~al.(2024)Lu, Li, An, Zhao, He, Yin, and Sun]{lu2024}
+Lu, Li, An, Zhao, He, Yin, and Sun.
+\newblock {Eliminating Biased Length Reliance of Direct Preference Optimization
+  via Down-Sampled KL Divergence (SamPO)}.
+\newblock In \emph{EMNLP}, 2024.
+\newblock arXiv:2406.10957.
+
+\bibitem[Meng et~al.(2024)]{meng2024}
+Meng et~al.
+\newblock {SimPO}.
+\newblock arXiv:2405.14734, 2024.
+
+\bibitem[Mitchell(2023)]{mitchell2023}
+Mitchell.
+\newblock {A note on DPO with noisy preferences \& relationship to IPO (cDPO)}.
+\newblock Technical note, 2023.
+\newblock \url{https://ericmitchell.ai/cdpo.pdf}.
+
+\bibitem[Park et~al.(2024)Park, Rafailov, Ermon, and Finn]{park2024}
+Park, Rafailov, Ermon, and Finn.
+\newblock {Disentangling Length from Quality in Direct Preference Optimization
+  (R-DPO)}.
+\newblock In \emph{Findings of ACL}, pages 4998--5017, 2024.
+\newblock arXiv:2403.19159.
+
+\bibitem[Procaccia et~al.(2025)Procaccia, Schiffer, and Zhang]{procaccia2025}
+Procaccia, Schiffer, and Zhang.
+\newblock {Clone-Robust AI Alignment}.
+\newblock arXiv:2501.09254, 2025.
+
+\bibitem[Pukdee et~al.(2026)Pukdee, Balcan, and Ravikumar]{pukdee2026}
+Pukdee, Balcan, and Ravikumar.
+\newblock {What Does Preference Learning Recover from Pairwise Comparison
+  Data?}
+\newblock In \emph{ICML}, 2026.
+\newblock arXiv:2602.10286.
+
+\bibitem[Rafailov et~al.(2023)]{rafailov2023}
+Rafailov et~al.
+\newblock {Direct Preference Optimization: Your Language Model is Secretly a
+  Reward Model}.
+\newblock In \emph{NeurIPS}, 2023.
+\newblock arXiv:2305.18290.
+
+\bibitem[Rajkumar and Agarwal(2014)]{rajkumar2014}
+Rajkumar and Agarwal.
+\newblock {A statistical convergence perspective of algorithms for rank
+  aggregation from pairwise data}.
+\newblock In \emph{ICML}, 2014.
+\newblock PMLR 32(1):118--126.
+
+\bibitem[Ren and Sutherland(2024)]{ren2024}
+Ren and Sutherland.
+\newblock {Learning Dynamics of LLM Finetuning}.
+\newblock arXiv:2407.10490, 2024.
+
+\bibitem[Shi et~al.(2025)]{shi2025}
+Shi et~al.
+\newblock {Understanding the Performance Gap in Preference Learning: A
+  Dichotomy of RLHF and DPO}.
+\newblock arXiv:2505.19770, 2025.
+
+\bibitem[Shirali et~al.(2025)Shirali, Nasr-Esfahany, Alomar, Mirtaheri, Abebe,
+  and Procaccia]{shirali2025}
+Shirali, Nasr-Esfahany, Alomar, Mirtaheri, Abebe, and Procaccia.
+\newblock {Direct Alignment with Heterogeneous Preferences}.
+\newblock arXiv:2502.16320, 2025.
+
+\bibitem[Singhal et~al.(2023)Singhal, Goyal, Xu, and Durrett]{singhal2023}
+Singhal, Goyal, Xu, and Durrett.
+\newblock {A Long Way to Go: Investigating Length Correlations in RLHF}.
+\newblock arXiv:2310.03716, 2023.
+
+\bibitem[Siththaranjan et~al.(2024)Siththaranjan, Laidlaw, and
+  Hadfield-Menell]{siththaranjan2024}
+Siththaranjan, Laidlaw, and Hadfield-Menell.
+\newblock {Distributional Preference Learning: Understanding and Accounting for
+  Hidden Context in RLHF}.
+\newblock In \emph{ICLR}, 2024.
+\newblock arXiv:2312.08358.
+
+\bibitem[Tang et~al.(2024)]{tang2024}
+Tang et~al.
+\newblock {Generalized Preference Optimization}.
+\newblock arXiv:2402.05749, 2024.
+
+\bibitem[{van Rooyen} et~al.(2015){van Rooyen}, Menon, and
+  Williamson]{vanrooyen2015}
+{van Rooyen}, Menon, and Williamson.
+\newblock {Learning with Symmetric Label Noise: The Importance of Being
+  Unhinged}.
+\newblock arXiv:1505.07634, 2015.
+
+\bibitem[Wills et~al.(2026)Wills, Li, Ying, and Zhou]{wills2026}
+Wills, Li, Ying, and Zhou.
+\newblock {Statistical Learning Theory for Direct Preference Optimization}.
+\newblock arXiv:2610.25856, 2026.
+
+\bibitem[Xiao et~al.(2025)]{xiao2025}
+Xiao et~al.
+\newblock {Theoretical Tensions in RLHF}.
+\newblock arXiv:2506.12350, 2025.
+
+\bibitem[Xu et~al.(2026)Xu, Seyfioglu, and Bouyarmane]{xu2026}
+Xu, Seyfioglu, and Bouyarmane.
+\newblock {Margin Dynamics for Large Language Model Alignment}.
+\newblock arXiv:2611.21766, 2026.
+
+\bibitem[Zhao et~al.(2023)]{zhao2023}
+Zhao et~al.
+\newblock {SLiC-HF}.
+\newblock arXiv:2305.10425, 2023.
+
+\end{thebibliography}
