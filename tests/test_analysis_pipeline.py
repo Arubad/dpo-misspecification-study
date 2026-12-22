@@ -254,3 +254,17 @@ def test_h3_policy_class_refutes_even_when_mixture_cell_invalid():  # registered
     rep = analyze(root)
     assert rep["H3"]["verdict"].startswith("refuted"), rep["H3"]["verdict"]
     assert "mixture cell invalid" in rep["H3"]["verdict"]
+
+
+def test_fig2_uses_only_two_annotator_mixtures():  # the K = 3 cell shares minority_mass 0.5 and must not enter the H2 figure
+    import pandas as pd
+    root = tempfile.mkdtemp()
+    for s in range(3):
+        _write(root, "E_base_wellspecified", {"seed": s}, 0.60, 100)
+        _write(root, "E4_epsilon_sweep", {"minority_mass": 0.5, "K": 2, "seed": s}, 0.70, 100)
+        _write(root, "E4_epsilon_sweep", {"minority_mass": 0.5, "K": 3, "seed": s}, 0.40, 100)
+    os.makedirs(os.path.join(root, "cache"), exist_ok=True)
+    json.dump({"0.0": {"epsilon": 0.0}, "0.5": {"epsilon": 5e-4}}, open(os.path.join(root, "cache", "epsilon_by_minority_mass.json"), "w"))
+    analyze(root)
+    g = pd.read_csv(os.path.join(root, "figures", "fig2_winrate_vs_epsilon.csv"))
+    assert g.loc[g["eps"] > 0, "wr"].iloc[0] > 0.62  # K = 2 runs only (about 0.70); pooling with K = 3 gives about 0.55

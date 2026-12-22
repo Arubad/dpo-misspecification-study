@@ -81,6 +81,9 @@ def fig_winrate_vs_epsilon(rows: List[Dict], epsilons: Dict[float, float], out: 
     if df.empty or "minority_mass" not in df:
         return
     df = df[(df["algorithm"] == "dpo") & (df["capacity"] == "full") & (df["gamma"] == 0) & (df["label_flip_eta"] == 0) & (~df["bt_twin"].fillna(False).astype(bool))]
+    # H2's cells only: the baseline and the two-annotator mixtures (the K = 3 cell shares minority_mass 0.5)
+    if "K_annotators" in df:
+        df = df[(df["minority_mass"] == 0) | (df["K_annotators"].fillna(2).astype(int) == 2)]
     df = df.drop_duplicates(subset=["minority_mass", "seed"])
     df["eps"] = df["minority_mass"].map(epsilons)
     # evaluate_cell stores the win-rate CI under win_rate_ci (B2)
