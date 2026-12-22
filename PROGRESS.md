@@ -338,3 +338,16 @@ Mean length 151 against the reference's 150; 37 % of generations truncated; rank
 - **E7 (matched KL), amendment 2026-12-22**, registered and committed (9798d33) before any run: five label cells × 4 seeds, each stopped when a Rao-Blackwellised KL clock reaches 0.5 nats. CPU check on the real model: the clock leaves the training trajectory unchanged (identical losses step by step), stops at the first check above target, and agrees with the evaluation KL within noise. 45 tests pass. Notebooks 14 (slice 0:4) and 14b (slice 4:8) ready.
 - **Launch blocked by quota:** after re-login (`kaggle auth login --force`), the push of notebook 14 was refused: "Maximum weekly GPU quota of 30.00 hours reached", although the quota API reports 15.5 h used. Nothing started. E7 waits for the weekly reset (owner says Sunday; the API says 2026-12-26 00:00 UTC). Plan then: sessions of 4 runs (slices 0:4, 4:8, 8:12, then 12:16, 16:20), session A first with a live-log check of the clock's cost before pushing B.
 - **LaTeX** version of the draft in `paper/latex/` (1bdddc0): 21 pages, compiles with tectonic, every decimal number of draft.md present. draft.md stays the source of truth.
+
+## 2026-12-22 (evening): citation audit, arXiv package; paused until the GPU reset
+
+- **Citation audit applied** (9c68c4d, d334653): all 37 references and cited theorem numbers checked against the papers; 18 entries corrected, R-DPO sign fixed (never used in a reported run). Report: `paper/notes/citation_audit_2026-12-22.md`.
+- **arXiv package** (04023c5): `paper/arxiv/arxiv_submission.tar.gz` builds with pdflatex + bibtex (22 pages, 0 errors, 41 references). Form fields and checklist in `paper/arxiv/metadata.md`; regenerate with `tools/make_arxiv_package.py --tar`, check with `tools/arxiv_build_check.sh`. Test PDF: `paper/arxiv/check/main_pdflatex.pdf` (layout not yet checked by eye).
+- **E0.1** running on Kaggle CPU (notebook 15); result recorded below when it finishes.
+
+### Resume next week (after the Sunday GPU reset)
+1. Check quota (`kaggle_quota.py`; a push refusal is authoritative). If `kaggle` says "Authentication required", the owner runs `kaggle auth login --force`.
+2. Launch E7 session A: `python tools/kaggle_push.py 14_E7_matched_kl --sources 04_positive_control --expect-done E_base_wellspecified=3`; read its live log for the KL clock's cost, then push 14b (slice 4:8), then slices 8:12, 12:16, 16:20 (seed 3 is cut first if quota runs short).
+3. Archive runs, run `e7_matched_kl` (via `analyze`), score E7.1–E7.6, write the E7 section into draft.md and LaTeX, add one sentence to the abstract, rebuild the arXiv package.
+4. Optional writing: 4-page workshop version (ICBINB fit), one-pager for Gopalan.
+5. Owner: check the PDF by eye, fill in affiliation and email, submit to arXiv.
