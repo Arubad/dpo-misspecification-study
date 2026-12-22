@@ -100,6 +100,53 @@ def adam_snr2(opt, params) -> float:
     return float(num / den * corr) if den > 0 and corr is not None else float("nan")
 
 
+@torch.no_grad()
+def kl_clock(model, tok, prompts: List[str], cfg: Dict, seed: int, device, batch: int = 2) -> float:
+    """Rao-Blackwellised estimate of KL(pi || pi_ref) for the matched-KL stop (amendment 2026-12-22, E7).
+
+    One sample y ~ pi per prompt (temperature 1, top-p 1, the same seed at every check, so successive checks share
+    their random numbers), then the full-vocabulary KL(pi(.|x, y_<t) || pi_ref(.|x, y_<t)) summed over response
+    tokens.  Its expectation is the evaluation's ``kl_to_ref`` (which averages log pi - log pi_ref over samples), with
+    much lower variance.  pi_ref = adapters disabled.  The global RNG is restored afterwards, so the training
+    trajectory (dropout, data order) is the one an unstopped run of the same seed follows.
+    """
+    from ..prefgen.sample import sample_responses
+
+    cpu_state = torch.get_rng_state()
+    cuda_state = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+    was_training = model.training
+    old_side, old_cache = tok.padding_side, model.config.use_cache
+    model.eval()
+    tok.padding_side = "left"
+    model.config.use_cache = True
+    try:
+        ev = cfg["eval"]
+        system = cfg["data"].get("system_prompt")
+        smp = sample_responses(model, tok, prompts, k=1, temperature=1.0, top_p=1.0, max_new_tokens=int(ev["max_new_tokens"]),
+                               batch_size=int(ev.get("batch_size", 8)), seed=seed, system=system)
+        mp, ml = int(cfg["train"]["max_prompt_length"]), int(cfg["train"]["max_length"])
+        enc = [encode_prompt_response(tok, r["prompt_text"], r["response"], mp, ml, system, r["finished"]) for r in smp]
+        tot = []
+        for s0 in range(0, len(enc), batch):
+            b = collate(enc[s0 : s0 + batch], tok.pad_token_id, device)
+            mask = b["response_mask"][:, 1:]
+            lp = torch.log_softmax(model(input_ids=b["input_ids"], attention_mask=b["attention_mask"]).logits[:, :-1, :].float(), dim=-1)
+            with model.disable_adapter():
+                lq = torch.log_softmax(model(input_ids=b["input_ids"], attention_mask=b["attention_mask"]).logits[:, :-1, :].float(), dim=-1)
+            kl_t = (lp.exp() * (lp - lq)).sum(-1)
+            tot.append((kl_t * mask).sum(-1).cpu())
+            del lp, lq, kl_t
+        return float(torch.cat(tot).mean())
+    finally:
+        tok.padding_side = old_side
+        model.config.use_cache = old_cache
+        if was_training:
+            model.train()
+        torch.set_rng_state(cpu_state)
+        if cuda_state is not None:
+            torch.cuda.set_rng_state_all(cuda_state)
+
+
 def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
     t = cfg["train"]
     seed = int(t["seed"])
@@ -169,6 +216,17 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
         scaler = torch.cuda.amp.GradScaler(enabled=use_amp)
     ckpt_every = int(t.get("checkpoint_every_steps", 0) or 0)
 
+    # matched-KL stop (amendment 2026-12-22, E7): train until the KL clock reaches stop_at_kl, then save and evaluate
+    stop_kl = t.get("stop_at_kl")
+    clock: Dict = {}
+    if stop_kl:
+        from ..eval.evaluate import _eval_prompts
+
+        clock = {"target": float(stop_kl), "prompts": _eval_prompts(cfg)[: int(t.get("kl_clock_prompts", 128))],
+                 "seed": derive_seed(seed, "kl_clock"), "next": int(t.get("kl_clock_start", 40)), "trace": [], "seconds": 0.0,
+                 "min_every": int(t.get("kl_clock_min_every", 5)), "max_every": int(t.get("kl_clock_max_every", 25)), "reached": False}
+    stop_now = False
+
     history: List[Dict] = []
     window: List[Dict[str, float]] = []  # one record per micro-batch; averaged per optimiser step (S8)
     model.train()
@@ -178,7 +236,7 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
     order_rng = np.random.default_rng(derive_seed(seed, "order"))
 
     def optimiser_step(final: bool = False) -> None:
-        nonlocal step, window
+        nonlocal step, window, stop_now
         lr = _lr_at(min(step, total_steps - 1), total_steps, float(t["learning_rate"]), float(t.get("warmup_ratio", 0.05)), t.get("lr_schedule", "cosine"))
         for g in opt.param_groups:
             if not g.get("fixed_lr"):
@@ -204,6 +262,23 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
             raise RuntimeError("non-finite loss: switch dtype to float32 (T4 has no bf16; fp16 Qwen can overflow)")
         if ckpt_every and step % ckpt_every == 0:
             model.save_pretrained(os.path.join(out_dir, f"ckpt_step{step:05d}"))
+        if clock and step >= clock["next"] and not final:
+            c0 = time.time()
+            kl = kl_clock(model, tok, clock["prompts"], cfg, clock["seed"], device)
+            clock["seconds"] += time.time() - c0
+            clock["trace"].append({"step": step, "kl": kl})
+            rec["kl_clock"] = kl
+            print(json.dumps({"kl_clock_step": step, "kl": kl, "target": clock["target"], "check_s": round(time.time() - c0, 1)}))
+            if kl >= clock["target"]:
+                clock["reached"] = True
+                stop_now = True
+            else:
+                tr = clock["trace"]
+                gap = clock["max_every"]
+                if len(tr) >= 2 and tr[-1]["kl"] > tr[-2]["kl"]:
+                    rate = (tr[-1]["kl"] - tr[-2]["kl"]) / max(1, tr[-1]["step"] - tr[-2]["step"])
+                    gap = int(round(0.5 * (clock["target"] - kl) / rate))
+                clock["next"] = step + max(clock["min_every"], min(clock["max_every"], gap))
 
     for ep in range(epochs):
         order = order_rng.permutation(len(pairs))
@@ -238,7 +313,11 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
             micro += 1
             if micro % accum == 0:
                 optimiser_step()
-    if micro % accum != 0:  # flush the last partial accumulation window
+                if stop_now:
+                    break
+        if stop_now:
+            break
+    if micro % accum != 0 and not stop_now:  # flush the last partial accumulation window
         optimiser_step(final=True)
     adapter_dir = os.path.join(out_dir, "adapter")
     model.save_pretrained(adapter_dir)
@@ -260,6 +339,10 @@ def train_cell(cfg: Dict, expected_note: str = "") -> Dict:
         **{f"label_{k}": v for k, v in sanity.items()},
         **disp,
     }
+    if clock:
+        summary.update({"stop_at_kl": clock["target"], "kl_clock_reached": clock["reached"], "stopped_at_step": step, "total_steps": total_steps,
+                        "kl_clock_final": clock["trace"][-1]["kl"] if clock["trace"] else float("nan"), "kl_clock_trace": clock["trace"],
+                        "kl_clock_hours": clock["seconds"] / 3600.0, "kl_clock_prompts": len(clock["prompts"])})
     if aux is not None:
         d = aux.value().detach().cpu()
         used = torch.tensor(np.unique(np.r_[pairs["chosen_id"].values, pairs["rejected_id"].values]))

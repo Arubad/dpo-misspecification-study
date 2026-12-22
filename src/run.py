@@ -14,7 +14,8 @@
   python -m src.run smoke                                                      # tiny CPU/GPU end-to-end check
 
   sweep also takes --shard i/n (run every n-th cell starting at i) to use both T4s of a Kaggle session.
-  --seed-major orders cells seed by seed; --max-runs N trains at most N unfinished cells (12 h session limit).
+  --seed-major orders cells seed by seed; --max-runs N trains at most N unfinished cells (12 h session limit);
+  --slice a:b keeps cells a..b-1 of that order (parallel sessions).
 """
 from __future__ import annotations
 
@@ -154,6 +155,11 @@ def cmd_sweep(args):
         val = lambda c, k: c.get(k, seed0 if k == "seed" else None)
         hit = lambda c: any(all(str(val(c, k)) == v or (val(c, k) is not None and _num_eq(val(c, k), v)) for k, v in cl.items()) for cl in clauses)
         cells = [c for c in cells if not hit(c)] + [c for c in cells if hit(c)]
+    if getattr(args, "slice", ""):
+        # a fixed slice of the ordered cell list, so sessions that run in parallel (and cannot see each other's
+        # output) train disjoint runs: --slice 0:4 is the first four cells in seed-major order
+        a, b = (int(x) if x else None for x in args.slice.split(":"))
+        cells = cells[a:b]
     if args.shard:
         i, n = (int(x) for x in args.shard.split("/"))
         cells = cells[i::n]
@@ -254,7 +260,7 @@ def main(argv=None):
     s = sub.add_parser("epsilon"); s.add_argument("--config", required=True); s.add_argument("--max-prompts", default=2000); s.set_defaults(fn=cmd_epsilon)
     for name, fn in (("train", cmd_train), ("eval", cmd_eval), ("online", cmd_online)):
         s = sub.add_parser(name); s.add_argument("--config", required=True); s.add_argument("--cell", default=""); s.set_defaults(fn=fn)
-    s = sub.add_parser("sweep"); s.add_argument("--config", required=True); s.add_argument("--minimum", action="store_true"); s.add_argument("--skip-existing", action="store_true"); s.add_argument("--shard", default=""); s.add_argument("--seed-major", action="store_true"); s.add_argument("--max-runs", type=int, default=0); s.add_argument("--defer", default=""); s.set_defaults(fn=cmd_sweep)
+    s = sub.add_parser("sweep"); s.add_argument("--config", required=True); s.add_argument("--minimum", action="store_true"); s.add_argument("--skip-existing", action="store_true"); s.add_argument("--shard", default=""); s.add_argument("--seed-major", action="store_true"); s.add_argument("--max-runs", type=int, default=0); s.add_argument("--defer", default=""); s.add_argument("--slice", default=""); s.set_defaults(fn=cmd_sweep)
     s = sub.add_parser("cache-report"); s.add_argument("--config", required=True); s.add_argument("--max-prompts", default=2000); s.set_defaults(fn=cmd_cache_report)
     s = sub.add_parser("prepare-eval"); s.add_argument("--config", required=True); s.set_defaults(fn=cmd_prepare_eval)
     s = sub.add_parser("log-sync"); s.add_argument("--results", default=None); s.set_defaults(fn=cmd_log_sync)

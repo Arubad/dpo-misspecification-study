@@ -268,3 +268,53 @@ def test_fig2_uses_only_two_annotator_mixtures():  # the K = 3 cell shares minor
     analyze(root)
     g = pd.read_csv(os.path.join(root, "figures", "fig2_winrate_vs_epsilon.csv"))
     assert g.loc[g["eps"] > 0, "wr"].iloc[0] > 0.62  # K = 2 runs only (about 0.70); pooling with K = 3 gives about 0.55
+
+
+E7_CELLS = {  # label cell -> (cell overrides, steps to the KL target)
+    "base": ({"minority_mass": 0.0, "K": 1}, 200), "eta": ({"label_flip_eta": 0.1}, 300), "k3": ({"minority_mass": 0.5, "K": 3}, 260),
+    "m8": ({"minority_mass": 0.8, "K": 2}, 170), "m1": ({"minority_mass": 1.0, "K": 2}, 150)}
+
+
+def _e7_tree(win_by_cell, kl=0.5, seeds=3):
+    root = tempfile.mkdtemp()
+    for s in range(seeds):
+        _write(root, "E_base_wellspecified", {"seed": s}, 0.70, 100, kl=1.3)  # one-epoch runs, must not enter E7
+        for name, (cell, steps) in E7_CELLS.items():
+            c = {**cell, "train.stop_at_kl": 0.5, "seed": s}
+            _write(root, "E7_matched_kl", c, win_by_cell[name], 100, kl=kl)
+            d = os.path.join(root, "E7_matched_kl", "_".join(f"{k}{v}" for k, v in c.items()))
+            m = json.load(open(os.path.join(d, "metrics.json")))
+            m.update(stopped_at_step=steps + s, kl_clock_reached=True)
+            json.dump(m, open(os.path.join(d, "metrics.json"), "w"))
+    return root
+
+
+def test_e7_runs_stay_out_of_one_epoch_tests():  # amendment 2026-12-22: early-stopped runs are not baselines
+    root = _e7_tree({"base": 0.30, "eta": 0.30, "k3": 0.30, "m8": 0.30, "m1": 0.30})
+    rep = analyze(root)
+    assert rep["positive_control"]["verdict"] == "passed"  # uses the one-epoch baseline (0.70), not E7's 0.30
+    assert "E7_matched_kl" in rep and rep["E7_matched_kl"]["baseline_kl"] == 0.5
+
+
+def test_e7_direction_law_verdicts():
+    # direction law true: shortened cells keep the baseline's gain, tilted cells lose
+    rep = analyze(_e7_tree({"base": 0.75, "eta": 0.75, "k3": 0.75, "m8": 0.62, "m1": 0.55}))["E7_matched_kl"]
+    assert rep["E7_2_short_minus_tilted"]["verdict"] == "met" and rep["E7_1_order"]["verdict"] == "met"
+    assert rep["E7_3_base_minus_m1"]["verdict"] == "met" and rep["verdict"] == "supported at matched KL"
+    assert rep["E7_5_steps_vs_target_size"]["verdict"] == "met" and rep["manipulation_check"]["passed"]
+    # direction law false: tilted cells gain more than the shortened ones
+    rep = analyze(_e7_tree({"base": 0.75, "eta": 0.62, "k3": 0.62, "m8": 0.75, "m1": 0.78}))["E7_matched_kl"]
+    assert rep["E7_2_short_minus_tilted"]["verdict"] == "falsified" and rep["verdict"] == "falsified at matched KL"
+    # off-target KL fails the manipulation check; too few seeds gives an interim verdict
+    assert not analyze(_e7_tree({k: 0.7 for k in E7_CELLS}, kl=0.9))["E7_matched_kl"]["manipulation_check"]["passed"]
+    assert analyze(_e7_tree({k: 0.7 for k in E7_CELLS}, seeds=2))["E7_matched_kl"]["verdict"].startswith("interim")
+
+
+def test_e7_config_cells_match_one_epoch_cells():
+    from src.common.config import cell_name
+    b = load_yaml(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "configs", "matched_kl.yaml"))
+    cells = list(iter_cells(b))
+    assert len(cells) == 20
+    keys = {label_cell_key(run_factors(resolve(b, c))) for c in cells}
+    assert keys == {"m=0|K=1|eta=0|twin=0", "m=0|K=1|eta=0.1|twin=0", "m=0.5|K=3|eta=0|twin=0", "m=0.8|K=2|eta=0|twin=0", "m=1|K=2|eta=0|twin=0"}
+    assert all(run_factors(resolve(b, c))["stop_at_kl"] == 0.5 for c in cells)

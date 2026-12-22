@@ -54,6 +54,8 @@ def run_factors(resolved: Dict[str, Any]) -> Dict[str, Any]:
         "epochs": int(t.get("epochs", 1)),
         "model": m.get("name"),
         "n_prompts": d.get("n_prompts"),
+        # matched-KL runs (amendment 2026-12-22, E7) stop early; the one-epoch analyses must not pool them
+        "stop_at_kl": float(t["stop_at_kl"]) if t.get("stop_at_kl") else None,
     }
 
 

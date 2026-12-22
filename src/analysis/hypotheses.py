@@ -583,3 +583,110 @@ def positive_control(rows: List[Dict], beta: float = 0.1) -> Dict:
     ok = wr.get("lo", 0) > 0.5 and (gain is None or gain.get("lo", 0) > 0)
     return {"verdict": "passed" if ok else "FAILED: the policy does not improve on well-specified labels; tune lr/epochs here only",
             "win_rate": wr, "rstar_gain": gain, "frac_identical_to_ref": ident, "n_seeds": len(b), "target": "win-rate CI above 0.5 (aim for >= 0.60)"}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# E7: the direction law at matched KL (amendment 2026-12-22)
+E7_SHORT = ("m=0|K=1|eta=0.1|twin=0", "m=0.5|K=3|eta=0|twin=0")   # targets shortened, not turned: predicted deficit ~0
+E7_TILTED = ("m=0.8|K=2|eta=0|twin=0", "m=1|K=2|eta=0|twin=0")    # targets turned: predicted deficits 0.20, 0.28
+E7_BASE = "m=0|K=1|eta=0|twin=0"
+
+
+def _kl_mean(r: Dict) -> float:
+    v = r.get("kl_to_ref")
+    return float(v["mean"] if isinstance(v, dict) else v) if v is not None else float("nan")
+
+
+def _gain(r: Dict) -> float:
+    return float(np.mean(r["per_prompt_rstar_delta"])) if "per_prompt_rstar_delta" in r else float("nan")
+
+
+def e7_matched_kl(rows: List[Dict], geom: Dict[str, Dict], beta: float = 0.1, min_seeds: int = 3) -> Dict:
+    """E7 (amendment 2026-12-22): every cell, the baseline included, stopped when its KL clock reached ``stop_at_kl``.
+
+    ``rows`` are the E7 runs only (factor ``stop_at_kl`` set); ``geom`` holds the registered label-only values
+    (paper/notes/data/target_geometry_fixed_step.json): ``pred_rgain_deficit_near_ref`` (direction law) and
+    ``pred_kl_rel_fixed_step`` (squared target size).  Relative r*-loss is 1 - gain / gain_baseline with seed-mean gains;
+    r*-gain differences are paired over prompts and clustered over seeds."""
+    groups: Dict[str, List[Dict]] = {}
+    for r in rows:
+        f = _factors(r)
+        if f.get("algorithm", "dpo") != "dpo" or abs(float(f.get("beta", 0.1)) - beta) > 1e-12:
+            continue
+        k = label_cell_key(f)
+        if f.get("seed") not in {_factors(x).get("seed") for x in groups.get(k, [])}:
+            groups.setdefault(k, []).append(r)
+    base = groups.get(E7_BASE, [])
+    if not base:
+        return {"verdict": "inconclusive", "reason": "no matched-KL baseline run"}
+    target = float(_factors(base[0]).get("stop_at_kl") or np.nan)
+    g_base = float(np.mean([_gain(r) for r in base]))
+    kl_base = float(np.mean([_kl_mean(r) for r in base]))
+    cells: Dict[str, Dict] = {}
+    for k, rs in sorted(groups.items()):
+        g = geom.get(k, {})
+        kls = [_kl_mean(r) for r in rs]
+        gains = [_gain(r) for r in rs]
+        c = {"n_seeds": len(rs), "seeds": sorted(int(_factors(r)["seed"]) for r in rs),
+             "kl_by_run": kls, "kl_mean": float(np.mean(kls)), "kl_ratio": float(np.mean(kls)) / kl_base,
+             "steps_mean": float(np.mean([r.get("stopped_at_step", np.nan) for r in rs])),
+             "steps_by_run": [r.get("stopped_at_step") for r in rs],
+             "all_reached": bool(all(r.get("kl_clock_reached", False) for r in rs)),
+             "rstar_gain": float(np.mean(gains)), "rel_rstar_loss": 1 - float(np.mean(gains)) / g_base,
+             # KL-adjusted (secondary, used if the manipulation check fails): gain * sqrt(target / KL), run by run
+             "rel_rstar_loss_kl_adjusted": 1 - float(np.mean([gn * np.sqrt(target / kl) for gn, kl in zip(gains, kls)]))
+                                         / float(np.mean([_gain(r) * np.sqrt(target / _kl_mean(r)) for r in base])),
+             "win_rate": float(np.mean([r.get("win_rate", np.nan) for r in rs])),
+             "implied_tilt_f": float(np.nanmean([r.get("implied_tilt_f", np.nan) for r in rs])),
+             "pred_deficit": float(g.get("pred_rgain_deficit_near_ref", np.nan)),
+             "pred_kl_rel_fixed_step": float(g.get("pred_kl_rel_fixed_step", np.nan)),
+             "borda_tilt": float(g.get("borda_tilt", np.nan))}
+        if k != E7_BASE:
+            c["rstar_loss_vs_base"] = diff_ci(base, rs, "per_prompt_rstar_delta")   # base - cell: > 0 is a loss
+            c["win_rate_loss_vs_base"] = diff_ci(base, rs)
+        cells[k] = c
+    out: Dict = {"stop_at_kl": target, "baseline_gain": g_base, "baseline_kl": kl_base, "cells": cells}
+    n_min = min(c["n_seeds"] for c in cells.values())
+    out["n_seeds_min"] = n_min
+    # manipulation check: every run's evaluation KL in [0.8, 1.3] x target; cell-mean KL ratios within 0.85-1.15
+    runs_ok = all(0.8 * target <= kl <= 1.3 * target for c in cells.values() for kl in c["kl_by_run"])
+    ratios_ok = all(0.85 <= c["kl_ratio"] <= 1.15 for c in cells.values())
+    out["manipulation_check"] = {"runs_in_band": runs_ok, "kl_ratios_in_band": ratios_ok, "passed": bool(runs_ok and ratios_ok)}
+    others = [k for k in cells if k != E7_BASE]
+
+    def rho(xkey: str, ykey: str, keys: List[str]) -> float:
+        x = np.asarray([cells[k][xkey] for k in keys]); y = np.asarray([cells[k][ykey] for k in keys])
+        return spearman(x, y) if len(keys) >= 3 and np.all(np.isfinite(x)) and np.all(np.isfinite(y)) else float("nan")
+
+    # E7.1 direction-law order over the non-baseline cells
+    r1 = rho("pred_deficit", "rel_rstar_loss", others)
+    out["E7_1_order"] = {"spearman": r1, "spearman_kl_adjusted": rho("pred_deficit", "rel_rstar_loss_kl_adjusted", others), "cells": others,
+                         "verdict": "met" if r1 >= 0.7 else "falsified" if r1 <= 0 else "missed, not falsified" if np.isfinite(r1) else "inconclusive"}
+    # E7.2 pooled contrast: shortened cells minus tilted cells, in r* gain (z-units)
+    if all(k in cells for k in E7_SHORT + E7_TILTED):
+        M = [per_prompt(groups[k], "per_prompt_rstar_delta") for k in E7_SHORT + E7_TILTED]
+        d = cluster_paired_bootstrap(lambda a, b, c, e: (a + b) / 2 - (c + e) / 2, M)
+        pred = g_base * (np.mean([cells[k]["pred_deficit"] for k in E7_TILTED]) - np.mean([cells[k]["pred_deficit"] for k in E7_SHORT]))
+        v = "met" if d["lo"] > 0 else "falsified" if d["hi"] < 0.5 * pred else "inconclusive"
+        out["E7_2_short_minus_tilted"] = {**d, "predicted": float(pred), "verdict": v}
+    # E7.3 m = 1 against the baseline
+    k1 = "m=1|K=2|eta=0|twin=0"
+    if k1 in cells:
+        d = cells[k1]["rstar_loss_vs_base"]
+        pred = g_base * cells[k1]["pred_deficit"]
+        out["E7_3_base_minus_m1"] = {**d, "predicted": float(pred),
+                                     "verdict": "met" if d["lo"] > 0 else "falsified" if d["hi"] < 0.5 * pred else "inconclusive"}
+    # E7.4 shortened cells lose little at matched KL (point values; one-epoch: eta 0.24, K = 3 0.16)
+    out["E7_4_short_cells_small_loss"] = {k: {"rel_rstar_loss": cells[k]["rel_rstar_loss"], "verdict": "met" if cells[k]["rel_rstar_loss"] < 0.10 else "missed"}
+                                          for k in E7_SHORT if k in cells}
+    # E7.5 fixed-step mechanism: longer Borda targets reach the KL target in fewer steps (all cells, baseline included)
+    r5 = rho("pred_kl_rel_fixed_step", "steps_mean", list(cells))
+    out["E7_5_steps_vs_target_size"] = {"spearman": r5, "verdict": "met" if r5 <= -0.8 else "falsified" if r5 >= 0 else "missed, not falsified" if np.isfinite(r5) else "inconclusive"}
+    # E7.6 (secondary) what is learned: implied tilt ordered like the Borda tilt
+    r6 = rho("borda_tilt", "implied_tilt_f", list(cells))
+    out["E7_6_tilt_order"] = {"spearman": r6, "verdict": "met" if r6 >= 0.8 else "missed" if np.isfinite(r6) else "inconclusive"}
+    v1, v2 = out["E7_1_order"]["verdict"], out.get("E7_2_short_minus_tilted", {}).get("verdict", "inconclusive")
+    overall = ("supported at matched KL" if v1 == "met" and v2 == "met"
+               else "falsified at matched KL" if "falsified" in (v1, v2) else "inconclusive")
+    out["verdict"] = overall if n_min >= min_seeds else f"interim ({n_min} seed(s) per cell; registered verdict needs {min_seeds}): {overall}"
+    return out

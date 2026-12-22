@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from ..common.stats import linear_fit
-from .hypotheses import _cell_table, _factors, baseline, control_eta, e4_13_fixed_step, e5b_auxdpo_scaled, positive_control, severity_table, test_h1, test_h2, test_h3
+from .hypotheses import _cell_table, _factors, baseline, control_eta, e4_13_fixed_step, e5b_auxdpo_scaled, e7_matched_kl, positive_control, severity_table, test_h1, test_h2, test_h3
 
 
 def load_epsilons(path: str) -> Dict[float, float]:
@@ -131,6 +131,9 @@ def analyze(results_root: str, epsilons: Dict[float, float] | None = None, beta:
     if exclude_smoke:
         allm.pop("SMOKE", None)
     rows = [r for exp in sorted(allm) for r in allm[exp]]  # every test selects its cells by run factors
+    # matched-KL runs (E7, amendment 2026-12-22) stop early: they enter only their own analysis, never the one-epoch tests
+    e7_rows = [r for r in rows if _factors(r).get("stop_at_kl")]
+    rows = [r for r in rows if not _factors(r).get("stop_at_kl")]
     eps_path = os.path.join(results_root, "cache", "epsilon_by_minority_mass.json")
     if epsilons is None and os.path.exists(eps_path):
         epsilons = load_epsilons(eps_path)
@@ -169,6 +172,9 @@ def analyze(results_root: str, epsilons: Dict[float, float] | None = None, beta:
     if os.path.exists(reg_geom):
         with open(reg_geom) as f:
             report["E4_13_fixed_step"] = e4_13_fixed_step(rows, json.load(f), beta)
+    if e7_rows and os.path.exists(reg_geom):
+        with open(reg_geom) as f:
+            report["E7_matched_kl"] = e7_matched_kl(e7_rows, json.load(f), beta)
     gates = [report["positive_control"].get("verdict", ""), report["control_eta"].get("verdict", "")]
     if any(g.startswith("FAILED") for g in gates):
         report["GATE"] = "a gate failed: per the pre-registration, no hypothesis verdict may be reported until it passes"
